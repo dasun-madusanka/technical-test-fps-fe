@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { io } from "socket.io-client";
 
 const GAME_SERVER_URL = "https://technical-test-fps-server.onrender.com";
+// http://localhost:4000
+// https://technical-test-fps-server.onrender.com
 
 export default function CreateRoomButton() {
   const router = useRouter();

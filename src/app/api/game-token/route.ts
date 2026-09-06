@@ -6,15 +6,19 @@ const GAME_SERVER_SECRET = process.env.JWT_SECRET as string;
 
 export async function GET() {
   const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
+  const userId = user ? user.id : `guest_${Math.random().toString(36).substring(2, 9)}`;
+  const username = user ? user.username : `Guest_${Math.floor(1000 + Math.random() * 9000)}`;
 
   const token = jwt.sign(
-    { userId: user.id, username: user.username },
+    { userId, username },
     GAME_SERVER_SECRET,
-    { expiresIn: "5m" }
+    { expiresIn: "60m" }
   );
 
-  return NextResponse.json({ token, userId: user.id, username: user.username });
+  return NextResponse.json({
+    token,
+    userId,
+    username,
+    isGuest: !user,
+  });
 }

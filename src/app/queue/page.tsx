@@ -23,6 +23,8 @@ const initialState: MultiplayerState = {
   matchOver: false,
   won: false,
   weaponBreakdown: [],
+  leaderboard: [],
+  arenaWinner: null,
 };
 
 export default function QueuePage() {

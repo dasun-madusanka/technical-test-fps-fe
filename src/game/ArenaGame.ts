@@ -127,7 +127,6 @@ const GRAVITY = -18;
 const JUMP_SPEED = 6.5;
 const GROUND_Y = PLAYER_HEIGHT;
 const BOT_SPEED = 2.2;
-const BOT_SCALE = 0.65;
 
 export class ArenaGame {
   private renderer: THREE.WebGLRenderer;
@@ -470,7 +469,6 @@ export class ArenaGame {
   private spawnBot(base: LoadedCharacter, weaponBase: THREE.Group) {
     this.botCharacterCache = base;
     const instance = gameAssets.spawnCharacter(base);
-    instance.model.scale.setScalar(BOT_SCALE);
 
     const botSpawn = getSafeSpawnPoint({ x: this.camera.position.x, z: this.camera.position.z });
     instance.model.position.set(botSpawn.x, 0, botSpawn.z);
@@ -908,22 +906,23 @@ export class ArenaGame {
   private updatePlayerMovement(delta: number) {
     if (this.state.isPlayerDead) return;
 
-    const forward = new THREE.Vector3(
-      Math.sin(this.yaw),
-      0,
-      Math.cos(this.yaw),
-    ).negate();
-    const right = new THREE.Vector3(
-      Math.sin(this.yaw + Math.PI / 2),
-      0,
-      Math.cos(this.yaw + Math.PI / 2),
-    ).negate();
+    const forward = new THREE.Vector3();
+    this.camera.getWorldDirection(forward);
+    forward.y = 0;
+    forward.normalize();
+
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
 
     this.velocity.set(0, 0, 0);
-    if (this.keys[this.settings.keyForward]) this.velocity.add(forward);
-    if (this.keys[this.settings.keyBackward]) this.velocity.sub(forward);
-    if (this.keys[this.settings.keyRight]) this.velocity.add(right);
-    if (this.keys[this.settings.keyLeft]) this.velocity.sub(right);
+    const moveForward = !!(this.keys[this.settings.keyForward] || this.keys["KeyW"] || this.keys["ArrowUp"]);
+    const moveBackward = !!(this.keys[this.settings.keyBackward] || this.keys["KeyS"] || this.keys["ArrowDown"]);
+    const moveRight = !!(this.keys[this.settings.keyRight] || this.keys["KeyD"] || this.keys["ArrowRight"]);
+    const moveLeft = !!(this.keys[this.settings.keyLeft] || this.keys["KeyA"] || this.keys["ArrowLeft"]);
+
+    if (moveForward) this.velocity.add(forward);
+    if (moveBackward) this.velocity.sub(forward);
+    if (moveRight) this.velocity.add(right);
+    if (moveLeft) this.velocity.sub(right);
 
     if (this.velocity.lengthSq() > 0 && this.isGrounded) {
       this.velocity.normalize().multiplyScalar(PLAYER_SPEED * delta);

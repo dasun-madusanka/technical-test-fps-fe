@@ -43,47 +43,85 @@ export interface SpawnPoint {
   yaw: number;
 }
 
-export const ARENA_HALF_SIZE = 15;
-export const BOUNDARY_LIMIT = 14.4; // matches server clamp
+export const ARENA_HALF_SIZE = 24;
+export const BOUNDARY_LIMIT = 23.4; // matches server clamp
 export const PLAYER_RADIUS = 0.4;
 export const EYE_HEIGHT = 1.6;
 
 // -------------------------------------------------------------
-// Curated Tactical Ground Spawn Points
-// All points are strictly at y = EYE_HEIGHT (1.6) on the ground,
-// placed in open corridors with guaranteed >= 1.5m obstacle clearance.
+// Curated Tactical Ground Spawn Points (16 Safe Spawns)
+// Distributed across the 48m x 48m arena in open corridors
 // -------------------------------------------------------------
 export const ARENA_SPAWN_POINTS: SpawnPoint[] = [
-  { x: 0, y: EYE_HEIGHT, z: 11.5, yaw: Math.PI },       // North Main Street
-  { x: 0, y: EYE_HEIGHT, z: -11.5, yaw: 0 },            // South Main Street
-  { x: 11.5, y: EYE_HEIGHT, z: 0, yaw: -Math.PI / 2 },  // East Crossway
-  { x: -11.5, y: EYE_HEIGHT, z: 0, yaw: Math.PI / 2 },  // West Crossway
-  { x: 10.5, y: EYE_HEIGHT, z: 9.5, yaw: -Math.PI * 0.75 }, // North-East Plaza
-  { x: -10.5, y: EYE_HEIGHT, z: -9.5, yaw: Math.PI * 0.25 }, // South-West Plaza
-  { x: -5.0, y: EYE_HEIGHT, z: 5.0, yaw: Math.PI * 0.5 },    // West Courtyard
-  { x: 5.0, y: EYE_HEIGHT, z: -5.0, yaw: -Math.PI * 0.5 },   // East Courtyard
+  { x: 0, y: EYE_HEIGHT, z: 19.5, yaw: Math.PI },       // North Outpost
+  { x: 0, y: EYE_HEIGHT, z: -19.5, yaw: 0 },            // South Outpost
+  { x: 19.5, y: EYE_HEIGHT, z: 0, yaw: -Math.PI / 2 },  // East Outpost
+  { x: -19.5, y: EYE_HEIGHT, z: 0, yaw: Math.PI / 2 },  // West Outpost
+  { x: 14.5, y: EYE_HEIGHT, z: 14.5, yaw: -Math.PI * 0.75 }, // North-East Sector
+  { x: -14.5, y: EYE_HEIGHT, z: -14.5, yaw: Math.PI * 0.25 }, // South-West Sector
+  { x: -14.5, y: EYE_HEIGHT, z: 14.5, yaw: Math.PI * 0.75 },  // North-West Sector
+  { x: 14.5, y: EYE_HEIGHT, z: -14.5, yaw: -Math.PI * 0.25 }, // South-East Sector
+  { x: 0, y: EYE_HEIGHT, z: 10.5, yaw: Math.PI },       // North Inner Avenue
+  { x: 0, y: EYE_HEIGHT, z: -10.5, yaw: 0 },            // South Inner Avenue
+  { x: 10.5, y: EYE_HEIGHT, z: 0, yaw: -Math.PI / 2 },  // East Inner Avenue
+  { x: -10.5, y: EYE_HEIGHT, z: 0, yaw: Math.PI / 2 },  // West Inner Avenue
+  { x: -7.5, y: EYE_HEIGHT, z: 7.5, yaw: Math.PI * 0.5 },    // West Plaza
+  { x: 7.5, y: EYE_HEIGHT, z: -7.5, yaw: -Math.PI * 0.5 },   // East Plaza
+  { x: 7.5, y: EYE_HEIGHT, z: 7.5, yaw: -Math.PI * 0.75 },   // North-East Courtyard
+  { x: -7.5, y: EYE_HEIGHT, z: -7.5, yaw: Math.PI * 0.25 },  // South-West Courtyard
 ];
 
 // -------------------------------------------------------------
-// Modular Street Ground Layout (8m x 8m pieces covering 32m x 32m)
+// Modular Street Ground Layout (6x6 Grid of 8m x 8m tiles = 48m x 48m)
 // -------------------------------------------------------------
 export const STREET_TILES: GroundTilePlacement[] = [
-  // Center intersection
-  { assetKey: "street4Way", x: 0, y: 0, z: 0, rotationY: 0 },
+  // Center 4-way hubs
+  { assetKey: "street4Way", x: -4, y: 0, z: -4, rotationY: 0 },
+  { assetKey: "street4Way", x: 4, y: 0, z: -4, rotationY: 0 },
+  { assetKey: "street4Way", x: -4, y: 0, z: 4, rotationY: 0 },
+  { assetKey: "street4Way", x: 4, y: 0, z: 4, rotationY: 0 },
 
-  // North-South Avenue
-  { assetKey: "streetStraight", x: 0, y: 0, z: 8, rotationY: 0 },
-  { assetKey: "streetCrack1", x: 0, y: 0, z: -8, rotationY: 0 },
+  // North-South Central Avenues
+  { assetKey: "streetStraight", x: -4, y: 0, z: 12, rotationY: 0 },
+  { assetKey: "streetCrack1", x: 4, y: 0, z: 12, rotationY: 0 },
+  { assetKey: "streetStraight", x: -4, y: 0, z: 20, rotationY: 0 },
+  { assetKey: "streetCrack2", x: 4, y: 0, z: 20, rotationY: 0 },
+  { assetKey: "streetStraight", x: -4, y: 0, z: -12, rotationY: 0 },
+  { assetKey: "streetCrack2", x: 4, y: 0, z: -12, rotationY: 0 },
+  { assetKey: "streetStraight", x: -4, y: 0, z: -20, rotationY: 0 },
+  { assetKey: "streetCrack1", x: 4, y: 0, z: -20, rotationY: 0 },
 
-  // East-West Street
-  { assetKey: "streetStraight", x: 8, y: 0, z: 0, rotationY: Math.PI / 2 },
-  { assetKey: "streetCrack2", x: -8, y: 0, z: 0, rotationY: Math.PI / 2 },
+  // East-West Central Avenues
+  { assetKey: "streetStraight", x: 12, y: 0, z: -4, rotationY: Math.PI / 2 },
+  { assetKey: "streetCrack1", x: 12, y: 0, z: 4, rotationY: Math.PI / 2 },
+  { assetKey: "streetStraight", x: 20, y: 0, z: -4, rotationY: Math.PI / 2 },
+  { assetKey: "streetCrack2", x: 20, y: 0, z: 4, rotationY: Math.PI / 2 },
+  { assetKey: "streetStraight", x: -12, y: 0, z: -4, rotationY: Math.PI / 2 },
+  { assetKey: "streetCrack2", x: -12, y: 0, z: 4, rotationY: Math.PI / 2 },
+  { assetKey: "streetStraight", x: -20, y: 0, z: -4, rotationY: Math.PI / 2 },
+  { assetKey: "streetCrack1", x: -20, y: 0, z: 4, rotationY: Math.PI / 2 },
 
-  // Corner Blocks / Courtyards
-  { assetKey: "streetTurn", x: 8, y: 0, z: 8, rotationY: Math.PI },
-  { assetKey: "streetTurn", x: -8, y: 0, z: 8, rotationY: -Math.PI / 2 },
-  { assetKey: "streetTurn", x: 8, y: 0, z: -8, rotationY: Math.PI / 2 },
-  { assetKey: "streetTurn", x: -8, y: 0, z: -8, rotationY: 0 },
+  // Corners
+  { assetKey: "streetTurn", x: 20, y: 0, z: 20, rotationY: Math.PI },
+  { assetKey: "streetTurn", x: -20, y: 0, z: 20, rotationY: -Math.PI / 2 },
+  { assetKey: "streetTurn", x: 20, y: 0, z: -20, rotationY: Math.PI / 2 },
+  { assetKey: "streetTurn", x: -20, y: 0, z: -20, rotationY: 0 },
+
+  // Outer Perimeter Road Connectors
+  { assetKey: "streetStraight", x: 12, y: 0, z: 20, rotationY: Math.PI / 2 },
+  { assetKey: "streetStraight", x: -12, y: 0, z: 20, rotationY: Math.PI / 2 },
+  { assetKey: "streetStraight", x: 12, y: 0, z: -20, rotationY: Math.PI / 2 },
+  { assetKey: "streetStraight", x: -12, y: 0, z: -20, rotationY: Math.PI / 2 },
+  { assetKey: "streetStraight", x: 20, y: 0, z: 12, rotationY: 0 },
+  { assetKey: "streetStraight", x: 20, y: 0, z: -12, rotationY: 0 },
+  { assetKey: "streetStraight", x: -20, y: 0, z: 12, rotationY: 0 },
+  { assetKey: "streetStraight", x: -20, y: 0, z: -12, rotationY: 0 },
+
+  // Intermediate Courtyards
+  { assetKey: "street4Way", x: 12, y: 0, z: 12, rotationY: 0 },
+  { assetKey: "street4Way", x: -12, y: 0, z: 12, rotationY: 0 },
+  { assetKey: "street4Way", x: 12, y: 0, z: -12, rotationY: 0 },
+  { assetKey: "street4Way", x: -12, y: 0, z: -12, rotationY: 0 },
 ];
 
 // -------------------------------------------------------------
@@ -581,6 +619,144 @@ export const PROPS_LAYOUT: PropPlacement[] = [
     z: 6.5,
     rotationY: Math.PI,
     collider: { type: "circle", x: -3.6, z: 6.5, radius: 0.25, height: 0.8 },
+  },
+
+  // --- Outer District Covers & Outposts ---
+  // North Outer District
+  {
+    assetKey: "containerGreen",
+    x: 12.0,
+    y: 0,
+    z: 18.0,
+    rotationY: 0,
+    collider: { type: "box", x: 12.0, z: 18.0, halfWidth: 2.85, halfDepth: 1.3, rotationY: 0, height: 2.6 },
+  },
+  {
+    assetKey: "vehiclePickup",
+    x: -12.0,
+    y: 0,
+    z: 18.0,
+    rotationY: 1.8,
+    collider: { type: "box", x: -12.0, z: 18.0, halfWidth: 1.2, halfDepth: 2.55, rotationY: 1.8, height: 1.9 },
+  },
+  {
+    assetKey: "waterTower",
+    x: -18.0,
+    y: 0,
+    z: 18.0,
+    rotationY: 0,
+    scale: 1.1,
+    collider: { type: "circle", x: -18.0, z: 18.0, radius: 1.45, height: 9.4 },
+  },
+  {
+    assetKey: "trafficBarrier1",
+    x: -3.5,
+    y: 0,
+    z: 17.0,
+    rotationY: 0,
+    collider: { type: "box", x: -3.5, z: 17.0, halfWidth: 0.85, halfDepth: 0.45, rotationY: 0, height: 1.15 },
+  },
+  {
+    assetKey: "barrel",
+    x: 3.5,
+    y: 0,
+    z: 17.0,
+    rotationY: 0,
+    collider: { type: "circle", x: 3.5, z: 17.0, radius: 0.42, height: 1.15 },
+  },
+
+  // South Outer District
+  {
+    assetKey: "containerRed",
+    x: -12.0,
+    y: 0,
+    z: -18.0,
+    rotationY: 0,
+    collider: { type: "box", x: -12.0, z: -18.0, halfWidth: 2.85, halfDepth: 1.3, rotationY: 0, height: 2.6 },
+  },
+  {
+    assetKey: "vehicleSports",
+    x: 12.0,
+    y: 0,
+    z: -18.0,
+    rotationY: -1.2,
+    collider: { type: "box", x: 12.0, z: -18.0, halfWidth: 1.3, halfDepth: 2.7, rotationY: -1.2, height: 1.8 },
+  },
+  {
+    assetKey: "townSign",
+    x: 18.0,
+    y: 0,
+    z: -18.0,
+    rotationY: -Math.PI / 2,
+    collider: { type: "box", x: 18.0, z: -18.0, halfWidth: 0.5, halfDepth: 2.8, rotationY: 0, height: 5.0 },
+  },
+  {
+    assetKey: "trafficBarrier2",
+    x: 3.5,
+    y: 0,
+    z: -17.0,
+    rotationY: 0,
+    collider: { type: "box", x: 3.5, z: -17.0, halfWidth: 0.8, halfDepth: 0.4, rotationY: 0, height: 0.85 },
+  },
+  {
+    assetKey: "barrel",
+    x: -3.5,
+    y: 0,
+    z: -17.0,
+    rotationY: 0,
+    collider: { type: "circle", x: -3.5, z: -17.0, radius: 0.42, height: 1.15 },
+  },
+
+  // East Outer District
+  {
+    assetKey: "containerRed",
+    x: 18.0,
+    y: 0,
+    z: 8.0,
+    rotationY: Math.PI / 2,
+    collider: { type: "box", x: 18.0, z: 8.0, halfWidth: 1.3, halfDepth: 2.85, rotationY: Math.PI / 2, height: 2.6 },
+  },
+  {
+    assetKey: "vehicleTruck",
+    x: 18.0,
+    y: 0,
+    z: -8.0,
+    rotationY: 0,
+    collider: { type: "box", x: 18.0, z: -8.0, halfWidth: 1.35, halfDepth: 2.6, rotationY: 0, height: 2.9 },
+  },
+  {
+    assetKey: "pallet",
+    x: 17.0,
+    y: 0,
+    z: 0.0,
+    rotationY: 0,
+    collider: { type: "box", x: 17.0, z: 0.0, halfWidth: 0.55, halfDepth: 0.65, rotationY: 0, height: 0.5 },
+  },
+
+  // West Outer District
+  {
+    assetKey: "containerGreen",
+    x: -18.0,
+    y: 0,
+    z: -8.0,
+    rotationY: Math.PI / 2,
+    collider: { type: "box", x: -18.0, z: -8.0, halfWidth: 1.3, halfDepth: 2.85, rotationY: Math.PI / 2, height: 2.6 },
+  },
+  {
+    assetKey: "vehiclePickupArmored",
+    x: -18.0,
+    y: 0,
+    z: 8.0,
+    rotationY: 0.5,
+    collider: { type: "box", x: -18.0, z: 8.0, halfWidth: 1.25, halfDepth: 2.65, rotationY: 0.5, height: 2.0 },
+  },
+  {
+    assetKey: "palletBroken",
+    x: -17.0,
+    y: 0,
+    z: 0.0,
+    rotationY: 0.4,
+    collider: { type: "box", x: -17.0, z: 0.0, halfWidth: 0.55, halfDepth: 0.65, rotationY: 0.4, height: 0.5 },
   },
 
   // --- Atmospheric Detailing (Non-collidable) ---

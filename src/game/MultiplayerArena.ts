@@ -18,6 +18,12 @@ import {
   spawnBulletImpact,
   updateBulletImpact,
   BulletImpact,
+  createPlayerNametag,
+  drawNametagCanvas,
+  PlayerNametag,
+  spawnDamageIndicator,
+  updateDamageIndicator,
+  DamageIndicator,
 } from "./assets/GameAssets";
 import {
   PROPS_LAYOUT,
@@ -32,12 +38,23 @@ import {
 } from "./arena/ArenaLayout";
 import { soundManager, weaponSound } from "./audio/SoundManager";
 
+export interface LeaderboardEntry {
+  id: string;
+  username: string;
+  kills: number;
+  deaths: number;
+  health: number;
+  alive: boolean;
+}
+
 interface RemotePlayer {
   character: CharacterInstance;
   targetPos: THREE.Vector3;
   weaponModel: THREE.Object3D | null;
   muzzleFlash: THREE.Sprite;
+  nametag: PlayerNametag;
   currentWeaponKey: string;
+  username: string;
   lastAmmo: number;
   lastHealth: number;
   moving: boolean;
@@ -66,6 +83,8 @@ export interface MultiplayerState {
   matchOver: boolean;
   won: boolean;
   weaponBreakdown: { weaponKey: string; kills: number }[];
+  leaderboard: LeaderboardEntry[];
+  arenaWinner: string | null;
 }
 
 type StateListener = (state: MultiplayerState) => void;
@@ -152,11 +171,13 @@ export class MultiplayerArena {
   private obstacles: THREE.Object3D[] = [];
   private boundaryWalls: THREE.Mesh[] = [];
   private bulletImpacts: BulletImpact[] = [];
+  private damageIndicators: DamageIndicator[] = [];
   private hitFlashEl: HTMLDivElement | null = null;
   private deathVignetteEl: HTMLDivElement | null = null;
   private deathCamTimer = 0;
   private deathRoll = 0;
   private targetDeathRoll = 0;
+  private isPublicArena = false;
 
   private state: MultiplayerState = {
     connectionStatus: "connecting",
@@ -174,6 +195,8 @@ export class MultiplayerArena {
     matchOver: false,
     won: false,
     weaponBreakdown: [],
+    leaderboard: [],
+    arenaWinner: null,
   };
   private onState: StateListener;
   private myUserId: string | null = null;
@@ -185,11 +208,13 @@ export class MultiplayerArena {
     roomCode?: string,
     inventory: WeaponInventory = DEFAULT_INVENTORY,
     settings: GameSettings = DEFAULT_SETTINGS,
+    isPublicArena = false,
   ) {
     this.canvas = canvas;
     this.onState = onState;
     this.socket = socket;
     this.settings = settings;
+    this.isPublicArena = isPublicArena;
     this.inventory = [inventory.primary, inventory.secondary, inventory.melee];
     this.ammoPerWeapon = this.inventory.map((w) => w.magazineSize);
     this.state.myAmmo = this.ammoPerWeapon[0];
@@ -316,7 +341,16 @@ export class MultiplayerArena {
   private registerSocketHandlers(roomCode?: string) {
     const startFlow = () => {
       this.updateState({ connectionStatus: "queued" });
-      if (roomCode) {
+      if (this.isPublicArena) {
+        this.socket.emit("arena:join", {
+          inventory: this.inventory.map((w) => ({
+            key: w.key,
+            damage: w.damage,
+            fireRate: w.fireRate,
+            magazineSize: w.magazineSize,
+          })),
+        });
+      } else if (roomCode) {
         this.socket.emit("match:enter", { roomCode });
       } else {
         this.socket.emit("queue:join", {
@@ -373,6 +407,20 @@ export class MultiplayerArena {
     );
 
     this.socket.on(
+      "arena:winner",
+      (data: { winnerId: string; winnerUsername: string }) => {
+        this.updateState({ arenaWinner: data.winnerUsername });
+        this.pushKillFeed(`★ ${data.winnerUsername} won the round!`);
+        soundManager.play2D(
+          data.winnerId === this.myUserId ? "match_win" : "match_lose",
+        );
+        setTimeout(() => {
+          this.updateState({ arenaWinner: null });
+        }, 4000);
+      },
+    );
+
+    this.socket.on(
       "state:update",
       (data: {
         players: {
@@ -419,14 +467,27 @@ export class MultiplayerArena {
 
     this.socket.on(
       "player:eliminated",
-      (data: { targetId: string; byId: string; byUsername?: string }) => {
+      (data: {
+        targetId: string;
+        byId: string;
+        byUsername?: string;
+        targetUsername?: string;
+      }) => {
+        const by =
+          data.byId === this.myUserId ? "You" : (data.byUsername ?? "Someone");
+        const target =
+          data.targetId === this.myUserId
+            ? "you"
+            : (data.targetUsername ?? (this.state.opponentUsername || "Opponent"));
+        this.pushKillFeed(`${by} eliminated ${target}`);
+
         if (data.targetId === this.myUserId) {
-          this.pushKillFeed(`${data.byUsername ?? "Opponent"} eliminated you`);
           this.triggerLocalDeath();
         } else {
-          this.pushKillFeed(`You eliminated ${this.state.opponentUsername}`);
-          this.updateState({ opponentHealth: 0 });
-          soundManager.play2D("kill_confirm", 0.8);
+          if (data.byId === this.myUserId) {
+            this.updateState({ opponentHealth: 0 });
+            soundManager.play2D("kill_confirm", 0.8);
+          }
           this.triggerRemoteDeath(data.targetId);
         }
       },
@@ -517,6 +578,9 @@ export class MultiplayerArena {
     if (remote.weaponModel) {
       remote.weaponModel.visible = false;
     }
+    if (remote.nametag) {
+      remote.nametag.sprite.visible = false;
+    }
     gameAssets.playDeath(remote.character);
   }
 
@@ -538,6 +602,10 @@ export class MultiplayerArena {
     remote.character.model.visible = true;
     if (remote.weaponModel) {
       remote.weaponModel.visible = true;
+    }
+    if (remote.nametag) {
+      remote.nametag.sprite.visible = true;
+      drawNametagCanvas(remote.nametag, remote.username, 100);
     }
     gameAssets.resetCharacterAfterDeath(remote.character, "holding-right");
   }
@@ -589,6 +657,19 @@ export class MultiplayerArena {
       alive: boolean;
     }[],
   ) {
+    // Generate real-time sorted leaderboard across all players
+    const leaderboard: LeaderboardEntry[] = players
+      .map((p) => ({
+        id: p.id,
+        username: p.id === this.myUserId ? `${p.username} (You)` : p.username,
+        kills: p.kills,
+        deaths: p.deaths,
+        health: p.health,
+        alive: p.alive,
+      }))
+      .sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+    this.updateState({ leaderboard });
+
     const activeIds = new Set<string>();
 
     for (const p of players) {
@@ -607,9 +688,21 @@ export class MultiplayerArena {
         this.updateState({ opponentUsername: p.username });
         if (!this.pendingSpawns.has(p.id)) {
           this.pendingSpawns.add(p.id);
-          this.spawnRemotePlayer(p.id, p.weaponKey ?? "rifle", p.x, p.z, p.yaw);
+          this.spawnRemotePlayer(
+            p.id,
+            p.username,
+            p.weaponKey ?? "rifle",
+            p.x,
+            p.z,
+            p.yaw,
+          );
         }
         continue;
+      }
+
+      // Update overhead nametag
+      if (remote.nametag) {
+        drawNametagCanvas(remote.nametag, p.username, p.health);
       }
 
       // If remote player is already dead, check if they respawned on the server
@@ -677,6 +770,10 @@ export class MultiplayerArena {
     for (const [id, remote] of this.remotePlayers) {
       if (!activeIds.has(id)) {
         this.scene.remove(remote.character.model);
+        if (remote.nametag) {
+          remote.nametag.texture.dispose();
+          remote.nametag.sprite.material.dispose();
+        }
         soundManager.stopLoop(`remote-footsteps-${id}`);
         this.remotePlayers.delete(id);
       }
@@ -739,6 +836,7 @@ export class MultiplayerArena {
 
   private async spawnRemotePlayer(
     id: string,
+    username: string,
     weaponKey: string,
     initX = 0,
     initZ = 0,
@@ -756,7 +854,6 @@ export class MultiplayerArena {
       if (this.remotePlayers.has(id)) return;
 
       const character = gameAssets.spawnCharacter(charBase);
-      character.model.scale.setScalar(0.65);
       character.model.position.set(initX, 0, initZ);
       character.model.rotation.y = initYaw + Math.PI;
 
@@ -776,6 +873,10 @@ export class MultiplayerArena {
       muzzleFlash.position.set(0, 0.05, -0.6);
       weaponModel.add(muzzleFlash);
 
+      // Create overhead billboard nametag with red dot & health bar
+      const nametag = createPlayerNametag(username, 100);
+      character.model.add(nametag.sprite);
+
       // DIRECTLY ADD TO SCENE — NO PARENT GROUP OFFSET!
       this.scene.add(character.model);
       gameAssets.playAction(character, "holding-right", 0.1);
@@ -785,7 +886,9 @@ export class MultiplayerArena {
         targetPos: new THREE.Vector3(initX, 0, initZ),
         weaponModel,
         muzzleFlash,
+        nametag,
         currentWeaponKey: weaponKey,
+        username,
         lastAmmo: Infinity,
         lastHealth: 100,
         moving: false,
@@ -995,9 +1098,20 @@ export class MultiplayerArena {
         cur = cur.parent;
       }
 
-      if (!isPlayerHit) {
+      if (isPlayerHit) {
+        const ind = spawnDamageIndicator(
+          this.scene,
+          firstHit.point,
+          this.weapon.damage,
+        );
+        this.damageIndicators.push(ind);
+      } else {
         // Bullet hit an obstacle or wall: spawn impact effect and play sound
-        const impact = spawnBulletImpact(this.scene, firstHit.point, firstHit.face?.normal);
+        const impact = spawnBulletImpact(
+          this.scene,
+          firstHit.point,
+          firstHit.face?.normal,
+        );
         this.bulletImpacts.push(impact);
         soundManager.playAt("hit_taken", firstHit.object, 0.5, 12);
       }
@@ -1078,22 +1192,23 @@ export class MultiplayerArena {
       return;
     }
 
-    const forward = new THREE.Vector3(
-      Math.sin(this.yaw),
-      0,
-      Math.cos(this.yaw),
-    ).negate();
-    const right = new THREE.Vector3(
-      Math.sin(this.yaw + Math.PI / 2),
-      0,
-      Math.cos(this.yaw + Math.PI / 2),
-    );
+    const forward = new THREE.Vector3();
+    this.camera.getWorldDirection(forward);
+    forward.y = 0;
+    forward.normalize();
+
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
 
     this.velocity.set(0, 0, 0);
-    if (this.keys[this.settings.keyForward]) this.velocity.add(forward);
-    if (this.keys[this.settings.keyBackward]) this.velocity.sub(forward);
-    if (this.keys[this.settings.keyRight]) this.velocity.add(right);
-    if (this.keys[this.settings.keyLeft]) this.velocity.sub(right);
+    const moveForward = !!(this.keys[this.settings.keyForward] || this.keys["KeyW"] || this.keys["ArrowUp"]);
+    const moveBackward = !!(this.keys[this.settings.keyBackward] || this.keys["KeyS"] || this.keys["ArrowDown"]);
+    const moveRight = !!(this.keys[this.settings.keyRight] || this.keys["KeyD"] || this.keys["ArrowRight"]);
+    const moveLeft = !!(this.keys[this.settings.keyLeft] || this.keys["KeyA"] || this.keys["ArrowLeft"]);
+
+    if (moveForward) this.velocity.add(forward);
+    if (moveBackward) this.velocity.sub(forward);
+    if (moveRight) this.velocity.add(right);
+    if (moveLeft) this.velocity.sub(right);
 
     if (this.velocity.lengthSq() > 0) {
       this.velocity.normalize().multiplyScalar(PLAYER_SPEED * delta);
@@ -1182,6 +1297,17 @@ export class MultiplayerArena {
     this.interpolateRemotePlayers(delta);
     this.updateWeaponView(delta);
 
+    for (let i = this.damageIndicators.length - 1; i >= 0; i--) {
+      const alive = updateDamageIndicator(
+        this.damageIndicators[i],
+        delta,
+        this.scene,
+      );
+      if (!alive) {
+        this.damageIndicators.splice(i, 1);
+      }
+    }
+
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -1196,8 +1322,18 @@ export class MultiplayerArena {
     this.socket.removeAllListeners();
     this.hitFlashEl?.remove();
     this.deathVignetteEl?.remove();
+    for (const ind of this.damageIndicators) {
+      this.scene.remove(ind.sprite);
+      ind.sprite.material.map?.dispose();
+      ind.sprite.material.dispose();
+    }
+    this.damageIndicators = [];
     for (const remote of this.remotePlayers.values()) {
       this.scene.remove(remote.character.model);
+      if (remote.nametag) {
+        remote.nametag.texture.dispose();
+        remote.nametag.sprite.material.dispose();
+      }
     }
     this.remotePlayers.clear();
     this.pendingSpawns.clear();
