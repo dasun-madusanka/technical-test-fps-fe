@@ -65,3 +65,95 @@ export async function getCurrentUser() {
   const { passwordHash, ...safeUser } = user;
   return safeUser;
 }
+
+export const GUEST_COOKIE_NAME = "guest_session";
+
+export async function setGuestSessionCookie(token: string) {
+  try {
+    const cookieStore = await cookies();
+    cookieStore.set(GUEST_COOKIE_NAME, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30, // 30 days
+    });
+  } catch {
+    // In read-only Server Components, setting cookies is ignored gracefully
+  }
+}
+
+export async function getCurrentUserOrGuestWithTab(
+  tabId?: string | null,
+  clientGuestToken?: string | null,
+) {
+  const user = await getCurrentUser();
+  if (user) return { user: { ...user, isGuest: false }, guestToken: null };
+
+  // Check client guest token first (for per-tab isolation)
+  if (clientGuestToken) {
+    const payload = verifyToken(clientGuestToken);
+    if (payload?.userId) {
+      const guestUser = await prisma.user.findUnique({
+        where: { id: payload.userId },
+      });
+      if (guestUser) {
+        const { passwordHash, ...safeGuest } = guestUser;
+        return {
+          user: { ...safeGuest, isGuest: true },
+          guestToken: clientGuestToken,
+        };
+      }
+    }
+  }
+
+  // Next check cookie if no tabId specified (fallback for single tab)
+  if (!tabId) {
+    const cookieStore = await cookies();
+    const guestToken = cookieStore.get(GUEST_COOKIE_NAME)?.value;
+    if (guestToken) {
+      const payload = verifyToken(guestToken);
+      if (payload?.userId) {
+        const guestUser = await prisma.user.findUnique({
+          where: { id: payload.userId },
+        });
+        if (guestUser) {
+          const { passwordHash, ...safeGuest } = guestUser;
+          return {
+            user: { ...safeGuest, isGuest: true },
+            guestToken,
+          };
+        }
+      }
+    }
+  }
+
+  // Generate a distinct guest User in the database
+  const randNum = Math.floor(1000 + Math.random() * 9000);
+  const randSuffix = Math.random().toString(36).substring(2, 6);
+  const username = `Guest_${randNum}`;
+  const email = `guest_${Date.now()}_${randSuffix}@xarena.guest`;
+
+  const newGuest = await prisma.user.create({
+    data: {
+      username,
+      email,
+      passwordHash: "",
+      rating: 1000,
+    },
+  });
+
+  const token = signToken({ userId: newGuest.id });
+  await setGuestSessionCookie(token);
+
+  const { passwordHash, ...safeGuest } = newGuest;
+  return {
+    user: { ...safeGuest, isGuest: true },
+    guestToken: token,
+  };
+}
+
+export async function getCurrentUserOrGuest() {
+  const result = await getCurrentUserOrGuestWithTab();
+  return result.user;
+}

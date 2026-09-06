@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUserOrGuestWithTab } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const RATING_WIN = 25;
@@ -8,32 +8,49 @@ const XP_PER_KILL = 10;
 const XP_WIN_BONUS = 50;
 
 export async function POST(req: NextRequest) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
-  }
+  const url = new URL(req.url);
+  const guestTokenHeader =
+    url.searchParams.get("guestToken") || req.headers.get("x-guest-token");
+  const tabId =
+    url.searchParams.get("tabId") || req.headers.get("x-tab-id");
 
-  const { won, kills, deaths, weapons } = await req.json();
+  const { user } = await getCurrentUserOrGuestWithTab(tabId, guestTokenHeader);
 
-  if (
-    typeof won !== "boolean" ||
-    typeof kills !== "number" ||
-    typeof deaths !== "number"
-  ) {
+  const body = await req.json();
+  const { won = false, kills = 0, deaths = 0, weapons, userId: reportUserId } = body;
+
+  const targetUserId =
+    typeof reportUserId === "string" && reportUserId.includes(":")
+      ? reportUserId.split(":")[0]
+      : user.id;
+
+  const targetUser =
+    (await prisma.user.findUnique({
+      where: { id: targetUserId },
+    })) ?? user;
+
+  if (typeof kills !== "number" || typeof deaths !== "number") {
     return NextResponse.json(
       { error: "Invalid match report." },
       { status: 400 },
     );
   }
 
-  const ratingDelta = won ? RATING_WIN : RATING_LOSS;
-  const xpGained = kills * XP_PER_KILL + (won ? XP_WIN_BONUS : 0);
+  const isWin = Boolean(won);
+  const ratingDelta = isWin
+    ? RATING_WIN
+    : kills > deaths
+    ? Math.max(5, (kills - deaths) * 2)
+    : deaths > kills
+    ? Math.min(-5, -(deaths - kills) * 2)
+    : 0;
+  const xpGained = kills * XP_PER_KILL + (isWin ? XP_WIN_BONUS : 0);
 
   const updated = await prisma.user.update({
-    where: { id: user.id },
+    where: { id: targetUser.id },
     data: {
-      wins: { increment: won ? 1 : 0 },
-      losses: { increment: won ? 0 : 1 },
+      wins: { increment: isWin ? 1 : 0 },
+      losses: { increment: isWin ? 0 : deaths > kills ? 1 : 0 },
       kills: { increment: kills },
       deaths: { increment: deaths },
       rating: { increment: ratingDelta },
@@ -42,7 +59,7 @@ export async function POST(req: NextRequest) {
   });
 
   await prisma.matchResult.create({
-    data: { userId: user.id, won, kills, deaths },
+    data: { userId: targetUser.id, won: isWin, kills, deaths },
   });
 
   if (Array.isArray(weapons)) {

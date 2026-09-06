@@ -1,8 +1,8 @@
 import { io, Socket } from "socket.io-client";
 
-const GAME_SERVER_URL = "https://technical-test-fps-server.onrender.com";
-// http://localhost:4000
-// https://technical-test-fps-server.onrender.com
+const GAME_SERVER_URL =
+  process.env.NEXT_PUBLIC_GAME_SERVER_URL ||
+  "http://localhost:4000";
 
 let socket: Socket | null = null;
 

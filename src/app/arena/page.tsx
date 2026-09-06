@@ -6,6 +6,7 @@ import { MultiplayerArena, MultiplayerState } from "@/game/MultiplayerArena";
 import PublicArenaHUD from "@/app/components/PublicArenaHUD";
 import { GameSettings, WeaponInventory } from "@/game/ArenaGame";
 import { getGameSocket } from "@/lib/gameSocket";
+import { fetchGameToken, getClientGuestToken } from "@/lib/tabSession";
 
 const initialState: MultiplayerState = {
   connectionStatus: "connecting",
@@ -43,7 +44,7 @@ export default function ArenaPage() {
     async function setup() {
       try {
         const [tokenRes, invRes, setRes] = await Promise.all([
-          fetch("/api/game-token"),
+          fetchGameToken(),
           fetch("/api/loadout/inventory"),
           fetch("/api/settings"),
         ]);
@@ -104,6 +105,31 @@ export default function ArenaPage() {
       gameRef.current = null;
     };
   }, []);
+
+  const lastReported = useRef({ kills: 0, deaths: 0 });
+
+  useEffect(() => {
+    const deltaKills = state.myKills - lastReported.current.kills;
+    const deltaDeaths = state.myDeaths - lastReported.current.deaths;
+
+    if (deltaKills > 0 || deltaDeaths > 0) {
+      lastReported.current = { kills: state.myKills, deaths: state.myDeaths };
+      const guestToken = getClientGuestToken();
+      fetch("/api/matches/report", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(guestToken ? { "x-guest-token": guestToken } : {}),
+        },
+        body: JSON.stringify({
+          won: false,
+          kills: deltaKills,
+          deaths: deltaDeaths,
+          weapons: state.weaponBreakdown,
+        }),
+      }).catch(() => {});
+    }
+  }, [state.myKills, state.myDeaths, state.weaponBreakdown]);
 
   const handleStartPlay = () => {
     canvasRef.current?.requestPointerLock();

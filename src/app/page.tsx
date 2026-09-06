@@ -2,6 +2,7 @@ import Link from "next/link";
 import CreateRoomButton from "@/app/components/CreateRoomButton";
 import JoinRoomForm from "@/app/components/JoinRoomForm";
 import Navbar from "@/app/components/Navbar";
+import OnlinePlayerCount from "@/app/components/OnlinePlayerCount";
 import { getCurrentUser } from "@/lib/auth";
 
 export default async function Home() {
@@ -59,8 +60,8 @@ export default async function Home() {
 
           <div className="grid grid-cols-3 gap-4 text-sm text-[#8a8a90] font-mono">
             <div className="xa-panel py-3">
-              <div className="text-white text-xl font-bold">0</div>
-              PLAYERS ONLINE
+              <OnlinePlayerCount />
+              <span className="text-[11px] block mt-1 tracking-wider">PLAYERS ONLINE</span>
             </div>
             <div className="xa-panel py-3">
               <div className="text-white text-xl font-bold">1v1</div>

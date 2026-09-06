@@ -6,6 +6,7 @@ import Link from "next/link";
 import { MultiplayerArena, MultiplayerState } from "@/game/MultiplayerArena";
 import { GameSettings, WeaponInventory } from "@/game/ArenaGame";
 import { getGameSocket, disconnectGameSocket } from "@/lib/gameSocket";
+import { fetchGameToken, getClientGuestToken } from "@/lib/tabSession";
 
 const initialState: MultiplayerState = {
   connectionStatus: "connecting",
@@ -56,9 +57,9 @@ export default function QueuePage() {
     let cancelled = false;
 
     async function setup() {
-      const res = await fetch("/api/game-token");
+      const res = await fetchGameToken();
       if (!res.ok) {
-        setError("You need to log in to play multiplayer.");
+        setError("Failed to acquire session token.");
         return;
       }
       const { token, userId } = await res.json();
@@ -90,9 +91,13 @@ export default function QueuePage() {
       hasReported.current = true;
       setReportStatus("saving");
 
+      const guestToken = getClientGuestToken();
       fetch("/api/matches/report", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(guestToken ? { "x-guest-token": guestToken } : {}),
+        },
         body: JSON.stringify({
           won: state.won,
           kills: state.myKills,

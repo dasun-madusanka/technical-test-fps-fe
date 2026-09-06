@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Socket } from "socket.io-client";
 import { getGameSocket, disconnectGameSocket } from "@/lib/gameSocket";
+import { fetchGameToken } from "@/lib/tabSession";
 
 interface LobbyPlayer {
   id: string;
@@ -35,12 +36,12 @@ export default function LobbyPage() {
 
     async function connect() {
       const [tokenRes, weaponRes] = await Promise.all([
-        fetch("/api/game-token"),
+        fetchGameToken(),
         fetch("/api/loadout/equipped"),
       ]);
 
       if (!tokenRes.ok) {
-        setError("You need to log in to join a lobby.");
+        setError("Failed to acquire session token.");
         return;
       }
       const { token, userId } = await tokenRes.json();
@@ -182,7 +183,7 @@ export default function LobbyPage() {
           </div>
         </div>
 
-        {players.length >= 2 && players[0]?.id === myUserId && (
+        {players.length >= 2 && (
           <button onClick={startMatch} className="xa-btn-primary w-full py-3 mt-6">
             START MATCH
           </button>

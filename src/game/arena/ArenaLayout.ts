@@ -60,15 +60,15 @@ export const ARENA_SPAWN_POINTS: SpawnPoint[] = [
   { x: 14.5, y: EYE_HEIGHT, z: 14.5, yaw: -Math.PI * 0.75 }, // North-East Sector
   { x: -14.5, y: EYE_HEIGHT, z: -14.5, yaw: Math.PI * 0.25 }, // South-West Sector
   { x: -14.5, y: EYE_HEIGHT, z: 14.5, yaw: Math.PI * 0.75 },  // North-West Sector
-  { x: 14.5, y: EYE_HEIGHT, z: -14.5, yaw: -Math.PI * 0.25 }, // South-East Sector
+  { x: 13.0, y: EYE_HEIGHT, z: -13.0, yaw: -Math.PI * 0.25 }, // South-East Sector
   { x: 0, y: EYE_HEIGHT, z: 10.5, yaw: Math.PI },       // North Inner Avenue
   { x: 0, y: EYE_HEIGHT, z: -10.5, yaw: 0 },            // South Inner Avenue
   { x: 10.5, y: EYE_HEIGHT, z: 0, yaw: -Math.PI / 2 },  // East Inner Avenue
   { x: -10.5, y: EYE_HEIGHT, z: 0, yaw: Math.PI / 2 },  // West Inner Avenue
-  { x: -7.5, y: EYE_HEIGHT, z: 7.5, yaw: Math.PI * 0.5 },    // West Plaza
-  { x: 7.5, y: EYE_HEIGHT, z: -7.5, yaw: -Math.PI * 0.5 },   // East Plaza
-  { x: 7.5, y: EYE_HEIGHT, z: 7.5, yaw: -Math.PI * 0.75 },   // North-East Courtyard
-  { x: -7.5, y: EYE_HEIGHT, z: -7.5, yaw: Math.PI * 0.25 },  // South-West Courtyard
+  { x: -9.0, y: EYE_HEIGHT, z: 9.0, yaw: Math.PI * 0.5 },    // West Plaza
+  { x: 6.0, y: EYE_HEIGHT, z: -13.0, yaw: -Math.PI * 0.5 },   // East Plaza
+  { x: 6.0, y: EYE_HEIGHT, z: 9.0, yaw: -Math.PI * 0.75 },   // North-East Courtyard
+  { x: -6.0, y: EYE_HEIGHT, z: -12.0, yaw: Math.PI * 0.25 },  // South-West Courtyard
 ];
 
 // -------------------------------------------------------------
@@ -159,10 +159,10 @@ export const PROPS_LAYOUT: PropPlacement[] = [
       type: "box",
       x: -3.5,
       z: -0.5,
-      halfWidth: 1.35,
-      halfDepth: 2.6,
+      halfWidth: 1.45,
+      halfDepth: 2.9,
       rotationY: 0.25,
-      height: 2.9,
+      height: 3.0,
     },
   },
   // Armored pickup angled on North-East street
@@ -176,10 +176,10 @@ export const PROPS_LAYOUT: PropPlacement[] = [
       type: "box",
       x: 4.5,
       z: 3.5,
-      halfWidth: 1.25,
-      halfDepth: 2.65,
+      halfWidth: 1.45,
+      halfDepth: 2.85,
       rotationY: -0.4,
-      height: 2.0,
+      height: 2.2,
     },
   },
   // Civilian sports car crashed near South-East plaza
@@ -193,10 +193,10 @@ export const PROPS_LAYOUT: PropPlacement[] = [
       type: "box",
       x: 6.0,
       z: -7.5,
-      halfWidth: 1.3,
-      halfDepth: 2.7,
+      halfWidth: 1.45,
+      halfDepth: 2.95,
       rotationY: 1.1,
-      height: 1.8,
+      height: 2.0,
     },
   },
   // Pickup truck near North-West alley
@@ -210,15 +210,15 @@ export const PROPS_LAYOUT: PropPlacement[] = [
       type: "box",
       x: -6.5,
       z: 7.5,
-      halfWidth: 1.2,
-      halfDepth: 2.55,
+      halfWidth: 1.35,
+      halfDepth: 2.8,
       rotationY: 2.3,
-      height: 1.9,
+      height: 2.1,
     },
   },
 
   // --- Fortified Shipping Containers (Compound structures) ---
-  // North-West Container
+  // North-West Container (Red)
   {
     assetKey: "containerRed",
     x: -11.5,
@@ -229,13 +229,13 @@ export const PROPS_LAYOUT: PropPlacement[] = [
       type: "box",
       x: -11.5,
       z: 11.0,
-      halfWidth: 1.3,
-      halfDepth: 2.85,
+      halfWidth: 2.95,
+      halfDepth: 1.4,
       rotationY: Math.PI / 2,
       height: 2.6,
     },
   },
-  // South-West Container
+  // South-West Container (Green)
   {
     assetKey: "containerGreen",
     x: -11.5,
@@ -246,13 +246,13 @@ export const PROPS_LAYOUT: PropPlacement[] = [
       type: "box",
       x: -11.5,
       z: -11.0,
-      halfWidth: 2.85,
-      halfDepth: 1.3,
+      halfWidth: 2.95,
+      halfDepth: 1.4,
       rotationY: 0,
       height: 2.6,
     },
   },
-  // North-East Container
+  // North-East Container (Green)
   {
     assetKey: "containerGreen",
     x: 11.5,
@@ -263,13 +263,13 @@ export const PROPS_LAYOUT: PropPlacement[] = [
       type: "box",
       x: 11.5,
       z: 11.0,
-      halfWidth: 2.85,
-      halfDepth: 1.3,
+      halfWidth: 2.95,
+      halfDepth: 1.4,
       rotationY: 0,
       height: 2.6,
     },
   },
-  // South-East Container
+  // South-East Container (Red)
   {
     assetKey: "containerRed",
     x: 12.0,
@@ -280,8 +280,8 @@ export const PROPS_LAYOUT: PropPlacement[] = [
       type: "box",
       x: 12.0,
       z: -4.5,
-      halfWidth: 1.3,
-      halfDepth: 2.85,
+      halfWidth: 2.95,
+      halfDepth: 1.4,
       rotationY: Math.PI / 2,
       height: 2.6,
     },
@@ -629,7 +629,7 @@ export const PROPS_LAYOUT: PropPlacement[] = [
     y: 0,
     z: 18.0,
     rotationY: 0,
-    collider: { type: "box", x: 12.0, z: 18.0, halfWidth: 2.85, halfDepth: 1.3, rotationY: 0, height: 2.6 },
+    collider: { type: "box", x: 12.0, z: 18.0, halfWidth: 2.95, halfDepth: 1.4, rotationY: 0, height: 2.6 },
   },
   {
     assetKey: "vehiclePickup",
@@ -637,7 +637,7 @@ export const PROPS_LAYOUT: PropPlacement[] = [
     y: 0,
     z: 18.0,
     rotationY: 1.8,
-    collider: { type: "box", x: -12.0, z: 18.0, halfWidth: 1.2, halfDepth: 2.55, rotationY: 1.8, height: 1.9 },
+    collider: { type: "box", x: -12.0, z: 18.0, halfWidth: 1.35, halfDepth: 2.8, rotationY: 1.8, height: 2.1 },
   },
   {
     assetKey: "waterTower",
@@ -672,7 +672,7 @@ export const PROPS_LAYOUT: PropPlacement[] = [
     y: 0,
     z: -18.0,
     rotationY: 0,
-    collider: { type: "box", x: -12.0, z: -18.0, halfWidth: 2.85, halfDepth: 1.3, rotationY: 0, height: 2.6 },
+    collider: { type: "box", x: -12.0, z: -18.0, halfWidth: 2.95, halfDepth: 1.4, rotationY: 0, height: 2.6 },
   },
   {
     assetKey: "vehicleSports",
@@ -680,7 +680,7 @@ export const PROPS_LAYOUT: PropPlacement[] = [
     y: 0,
     z: -18.0,
     rotationY: -1.2,
-    collider: { type: "box", x: 12.0, z: -18.0, halfWidth: 1.3, halfDepth: 2.7, rotationY: -1.2, height: 1.8 },
+    collider: { type: "box", x: 12.0, z: -18.0, halfWidth: 1.45, halfDepth: 2.95, rotationY: -1.2, height: 2.0 },
   },
   {
     assetKey: "townSign",
@@ -714,7 +714,7 @@ export const PROPS_LAYOUT: PropPlacement[] = [
     y: 0,
     z: 8.0,
     rotationY: Math.PI / 2,
-    collider: { type: "box", x: 18.0, z: 8.0, halfWidth: 1.3, halfDepth: 2.85, rotationY: Math.PI / 2, height: 2.6 },
+    collider: { type: "box", x: 18.0, z: 8.0, halfWidth: 2.95, halfDepth: 1.4, rotationY: Math.PI / 2, height: 2.6 },
   },
   {
     assetKey: "vehicleTruck",
@@ -722,7 +722,7 @@ export const PROPS_LAYOUT: PropPlacement[] = [
     y: 0,
     z: -8.0,
     rotationY: 0,
-    collider: { type: "box", x: 18.0, z: -8.0, halfWidth: 1.35, halfDepth: 2.6, rotationY: 0, height: 2.9 },
+    collider: { type: "box", x: 18.0, z: -8.0, halfWidth: 1.45, halfDepth: 2.9, rotationY: 0, height: 3.0 },
   },
   {
     assetKey: "pallet",
@@ -740,7 +740,7 @@ export const PROPS_LAYOUT: PropPlacement[] = [
     y: 0,
     z: -8.0,
     rotationY: Math.PI / 2,
-    collider: { type: "box", x: -18.0, z: -8.0, halfWidth: 1.3, halfDepth: 2.85, rotationY: Math.PI / 2, height: 2.6 },
+    collider: { type: "box", x: -18.0, z: -8.0, halfWidth: 2.95, halfDepth: 1.4, rotationY: Math.PI / 2, height: 2.6 },
   },
   {
     assetKey: "vehiclePickupArmored",
@@ -748,7 +748,7 @@ export const PROPS_LAYOUT: PropPlacement[] = [
     y: 0,
     z: 8.0,
     rotationY: 0.5,
-    collider: { type: "box", x: -18.0, z: 8.0, halfWidth: 1.25, halfDepth: 2.65, rotationY: 0.5, height: 2.0 },
+    collider: { type: "box", x: -18.0, z: 8.0, halfWidth: 1.45, halfDepth: 2.85, rotationY: 0.5, height: 2.2 },
   },
   {
     assetKey: "palletBroken",

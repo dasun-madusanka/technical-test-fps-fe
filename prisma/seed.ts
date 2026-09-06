@@ -47,7 +47,7 @@ async function main() {
     },
     {
       key: "knife",
-      name: "Combat Knife",
+      name: "Shotgun",
       category: "melee",
       damage: 75,
       fireRate: 150,

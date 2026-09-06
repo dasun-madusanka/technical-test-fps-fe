@@ -112,7 +112,7 @@ const DEFAULT_INVENTORY: WeaponInventory = {
   },
   melee: {
     key: "knife",
-    name: "Combat Knife",
+    name: "Shotgun",
     damage: 75,
     fireRate: 150,
     magazineSize: 1,
@@ -168,6 +168,7 @@ export class MultiplayerArena {
 
   private remotePlayers = new Map<string, RemotePlayer>();
   private pendingSpawns = new Set<string>();
+  private pendingPositions = new Map<string, { x: number; z: number; yaw: number }>();
   private obstacles: THREE.Object3D[] = [];
   private boundaryWalls: THREE.Mesh[] = [];
   private bulletImpacts: BulletImpact[] = [];
@@ -573,6 +574,12 @@ export class MultiplayerArena {
     if (!remote || !remote.wasAlive) return;
     remote.wasAlive = false;
     remote.moving = false;
+    remote.character.model.position.y = 0;
+    remote.targetPos.set(
+      remote.character.model.position.x,
+      0,
+      remote.character.model.position.z,
+    );
     soundManager.stopLoop(`remote-footsteps-${targetId}`);
     soundManager.playAt("death", remote.character.model, 0.85, 12);
     if (remote.weaponModel) {
@@ -686,6 +693,7 @@ export class MultiplayerArena {
       let remote = this.remotePlayers.get(p.id);
       if (!remote) {
         this.updateState({ opponentUsername: p.username });
+        this.pendingPositions.set(p.id, { x: p.x, z: p.z, yaw: p.yaw });
         if (!this.pendingSpawns.has(p.id)) {
           this.pendingSpawns.add(p.id);
           this.spawnRemotePlayer(
@@ -853,9 +861,14 @@ export class MultiplayerArena {
       ]);
       if (this.remotePlayers.has(id)) return;
 
+      const latest = this.pendingPositions.get(id);
+      const spawnX = latest ? latest.x : initX;
+      const spawnZ = latest ? latest.z : initZ;
+      const spawnYaw = latest ? latest.yaw : initYaw;
+
       const character = gameAssets.spawnCharacter(charBase);
-      character.model.position.set(initX, 0, initZ);
-      character.model.rotation.y = initYaw + Math.PI;
+      character.model.position.set(spawnX, 0, spawnZ);
+      character.model.rotation.y = spawnYaw + Math.PI;
 
       // CRITICAL: Disable frustum culling on all character meshes to prevent random disappearance!
       character.model.traverse((obj) => {
@@ -883,7 +896,7 @@ export class MultiplayerArena {
 
       this.remotePlayers.set(id, {
         character,
-        targetPos: new THREE.Vector3(initX, 0, initZ),
+        targetPos: new THREE.Vector3(spawnX, 0, spawnZ),
         weaponModel,
         muzzleFlash,
         nametag,
@@ -897,6 +910,7 @@ export class MultiplayerArena {
       });
     } finally {
       this.pendingSpawns.delete(id);
+      this.pendingPositions.delete(id);
     }
   }
 
@@ -1255,10 +1269,15 @@ export class MultiplayerArena {
       }
 
       const before = remote.character.model.position.clone();
-      remote.character.model.position.lerp(
-        remote.targetPos,
-        Math.min(1, delta * 15),
-      );
+      const dist = remote.character.model.position.distanceTo(remote.targetPos);
+      if (dist > 8) {
+        remote.character.model.position.copy(remote.targetPos);
+      } else {
+        remote.character.model.position.lerp(
+          remote.targetPos,
+          Math.min(1, delta * 15),
+        );
+      }
       // Strictly enforce feet on ground
       remote.character.model.position.y = 0;
 
@@ -1319,6 +1338,7 @@ export class MultiplayerArena {
     document.removeEventListener("mousemove", this.handleMouseMove);
     document.removeEventListener("keydown", this.handleKeyDown);
     document.removeEventListener("keyup", this.handleKeyUp);
+    this.socket.emit("room:leave");
     this.socket.removeAllListeners();
     this.hitFlashEl?.remove();
     this.deathVignetteEl?.remove();
@@ -1337,6 +1357,7 @@ export class MultiplayerArena {
     }
     this.remotePlayers.clear();
     this.pendingSpawns.clear();
+    this.pendingPositions.clear();
     for (const impact of this.bulletImpacts) {
       const data = impact.group.userData;
       if (data) {

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 const FALLBACKS = {
   primary: { key: "rifle", name: "Assault Rifle", damage: 20, fireRate: 750, magazineSize: 30 },
   secondary: { key: "pistol", name: "Combat Pistol", damage: 25, fireRate: 400, magazineSize: 12 },
-  melee: { key: "knife", name: "Combat Knife", damage: 75, fireRate: 150, magazineSize: 1 },
+  melee: { key: "knife", name: "Shotgun", damage: 75, fireRate: 150, magazineSize: 1 },
 } as const;
 
 type WeaponData = { key: string; name: string; damage: number; fireRate: number; magazineSize: number };

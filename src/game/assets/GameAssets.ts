@@ -25,35 +25,51 @@ function createPoxelAnimations(): THREE.AnimationClip[] {
     return new THREE.QuaternionKeyframeTrack(boneName + ".quaternion", times, values);
   }
 
-  // 1. holding-right: aims blaster forward
+  // Base rest quaternion for Poxel leg bones in player.fbx (points straight down)
+  const restLegQ = new THREE.Quaternion(0.7071068, 0, -0.7071068, 0);
+
+  function makeLegTrack(boneName: string, times: number[], anglesZ: number[]) {
+    const values: number[] = [];
+    for (const angleZ of anglesZ) {
+      // Rotating around local Z axis swings the leg forward (+Z) and backward (-Z) in character space
+      const qDelta = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), angleZ);
+      const q = restLegQ.clone().multiply(qDelta);
+      values.push(q.x, q.y, q.z, q.w);
+    }
+    return new THREE.QuaternionKeyframeTrack(boneName + ".quaternion", times, values);
+  }
+
+  // 1. holding-right: aims blaster forward with grounded resting legs
   const holdingTracks = [
     makeTrack("ArmR1", [0, 1], [[1.4, 0, -0.2], [1.42, 0, -0.2]]),
     makeTrack("ArmR2", [0, 1], [[0.2, 0, 0], [0.22, 0, 0]]),
     makeTrack("ArmL1", [0, 1], [[1.3, 0, 0.35], [1.32, 0, 0.35]]),
     makeTrack("ArmL2", [0, 1], [[0.3, 0, 0], [0.32, 0, 0]]),
+    makeLegTrack("LegL1", [0, 1], [0, 0]),
+    makeLegTrack("LegR1", [0, 1], [0, 0]),
     makeTrack("Spine1", [0, 1], [[0, 0, 0], [0.03, 0, 0]]),
+    makeTrack("Rig1", [0, 1], [[Math.PI / 2, 0, 0], [Math.PI / 2, 0, 0]]),
   ];
   const holdingClip = new THREE.AnimationClip("holding-right", 1, holdingTracks);
 
-  // 2. sprint: energetic running cycle
+  // 2. sprint: energetic, grounded voxel walking/running stride (no 180-degree flips)
   const sprintTracks = [
-    makeTrack("LegL1", [0, 0.15, 0.3, 0.45, 0.6], [[0.65, 0, 0], [0, 0, 0], [-0.65, 0, 0], [0, 0, 0], [0.65, 0, 0]]),
-    makeTrack("LegR1", [0, 0.15, 0.3, 0.45, 0.6], [[-0.65, 0, 0], [0, 0, 0], [0.65, 0, 0], [0, 0, 0], [-0.65, 0, 0]]),
-    makeTrack("LegL2", [0, 0.15, 0.3, 0.45, 0.6], [[0, 0, 0], [0.4, 0, 0], [0, 0, 0], [0.1, 0, 0], [0, 0, 0]]),
-    makeTrack("LegR2", [0, 0.15, 0.3, 0.45, 0.6], [[0, 0, 0], [0.1, 0, 0], [0, 0, 0], [0.4, 0, 0], [0, 0, 0]]),
-    makeTrack("ArmR1", [0, 0.3, 0.6], [[1.35, 0, -0.15], [1.45, 0, -0.2], [1.35, 0, -0.15]]),
-    makeTrack("ArmL1", [0, 0.3, 0.6], [[1.25, 0, 0.3], [1.35, 0, 0.35], [1.25, 0, 0.3]]),
-    makeTrack("Spine1", [0, 0.15, 0.3, 0.45, 0.6], [[0.05, 0.05, 0], [0.02, 0, 0], [0.05, -0.05, 0], [0.02, 0, 0], [0.05, 0.05, 0]]),
+    makeLegTrack("LegL1", [0, 0.15, 0.3, 0.45, 0.6], [0.42, 0, -0.42, 0, 0.42]),
+    makeLegTrack("LegR1", [0, 0.15, 0.3, 0.45, 0.6], [-0.42, 0, 0.42, 0, -0.42]),
+    makeTrack("ArmR1", [0, 0.3, 0.6], [[1.38, 0, -0.18], [1.44, 0, -0.2], [1.38, 0, -0.18]]),
+    makeTrack("ArmL1", [0, 0.3, 0.6], [[1.22, 0, 0.32], [1.34, 0, 0.36], [1.22, 0, 0.32]]),
+    makeTrack("Spine1", [0, 0.15, 0.3, 0.45, 0.6], [[0.03, 0.03, 0], [0, 0, 0], [0.03, -0.03, 0], [0, 0, 0], [0.03, 0.03, 0]]),
+    makeTrack("Rig1", [0, 0.6], [[Math.PI / 2, 0, 0], [Math.PI / 2, 0, 0]]),
   ];
   const sprintClip = new THREE.AnimationClip("sprint", 0.6, sprintTracks);
 
-  // 3. die: clean 90-degree backwards fall clamping flat on the ground
-  const dieTracks = [
-    makeTrack("Rig1", [0, 0.35], [[0, 0, 0], [Math.PI / 2, 0, 0]]),
-    makeTrack("ArmR1", [0, 0.35], [[1.4, 0, -0.2], [0, 0, -0.8]]),
-    makeTrack("ArmL1", [0, 0.35], [[1.3, 0, 0.35], [0, 0, 0.8]]),
-    makeTrack("LegL1", [0, 0.35], [[0, 0, 0], [-0.2, 0, 0.2]]),
-    makeTrack("LegR1", [0, 0.35], [[0, 0, 0], [-0.2, 0, -0.2]]),
+  // 3. die: falls backward 90 degrees right where the player was standing and rests flat on ground
+  const dieTracks: THREE.KeyframeTrack[] = [
+    makeTrack("Rig1", [0, 0.35], [[Math.PI / 2, 0, 0], [0, 0, 0]]),
+    makeTrack("ArmR1", [0, 0.35], [[1.4, 0, -0.2], [0.3, 0, -0.6]]),
+    makeTrack("ArmL1", [0, 0.35], [[1.3, 0, 0.35], [0.3, 0, 0.6]]),
+    makeLegTrack("LegL1", [0, 0.35], [0, 0.08]),
+    makeLegTrack("LegR1", [0, 0.35], [0, -0.08]),
   ];
   const dieClip = new THREE.AnimationClip("die", 0.35, dieTracks);
 
@@ -176,6 +192,11 @@ class GameAssetsLoader {
   /** Plays the dedicated death animation cleanly, stopping all other tracks and clamping the pose on the ground. */
   playDeath(instance: CharacterInstance) {
     instance.mixer.stopAllAction();
+    instance.model.position.y = 0;
+    const rig = instance.model.getObjectByName("Rig1");
+    if (rig) {
+      rig.position.set(0, 0, 0);
+    }
     const dieAction = instance.actions["die"];
     if (dieAction) {
       dieAction.reset();
@@ -189,6 +210,11 @@ class GameAssetsLoader {
   /** Cleans up death pose and transitions cleanly back to standing/holding action on respawn. */
   resetCharacterAfterDeath(instance: CharacterInstance, defaultAction = "holding-right") {
     instance.mixer.stopAllAction();
+    const rig = instance.model.getObjectByName("Rig1");
+    if (rig) {
+      rig.position.set(0, 0, 0);
+      rig.quaternion.setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0, "YXZ"));
+    }
     const action = instance.actions[defaultAction];
     if (action) {
       action.reset();

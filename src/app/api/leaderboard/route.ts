@@ -22,17 +22,33 @@ export async function GET(req: NextRequest) {
 
   if (!windowStart) {
     const players = await prisma.user.findMany({
-      orderBy: { rating: "desc" },
+      where: {
+        OR: [
+          { kills: { gt: 0 } },
+          { deaths: { gt: 0 } },
+          { wins: { gt: 0 } },
+          { losses: { gt: 0 } },
+        ],
+      },
+      orderBy: [{ kills: "desc" }, { rating: "desc" }],
       take: 20,
       select: { username: true, rating: true, wins: true, losses: true, kills: true, deaths: true },
     });
+    const finalPlayers =
+      players.length > 0
+        ? players
+        : await prisma.user.findMany({
+            orderBy: { rating: "desc" },
+            take: 20,
+            select: { username: true, rating: true, wins: true, losses: true, kills: true, deaths: true },
+          });
     return NextResponse.json({
-      players: players.map((p) => ({
+      players: finalPlayers.map((p) => ({
         username: p.username,
         rating: p.rating,
         kills: p.kills,
         deaths: p.deaths,
-        kd: p.deaths > 0 ? p.kills / p.deaths : p.kills,
+        kd: p.deaths > 0 ? Number((p.kills / p.deaths).toFixed(2)) : p.kills,
       })),
     });
   }

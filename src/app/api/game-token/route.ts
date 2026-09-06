@@ -1,13 +1,24 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUserOrGuestWithTab } from "@/lib/auth";
 
 const GAME_SERVER_SECRET = process.env.JWT_SECRET as string;
 
-export async function GET() {
-  const user = await getCurrentUser();
-  const userId = user ? user.id : `guest_${Math.random().toString(36).substring(2, 9)}`;
-  const username = user ? user.username : `Guest_${Math.floor(1000 + Math.random() * 9000)}`;
+export async function GET(req: NextRequest) {
+  const url = new URL(req.url);
+  const tabId = url.searchParams.get("tabId") || req.headers.get("x-tab-id");
+  const clientGuestToken =
+    url.searchParams.get("guestToken") || req.headers.get("x-guest-token");
+
+  const { user, guestToken } = await getCurrentUserOrGuestWithTab(
+    tabId,
+    clientGuestToken,
+  );
+
+  // For logged-in users running multiple tabs on same browser, append tabId to prevent socket clash
+  const userId =
+    tabId && !user.isGuest ? `${user.id}:${tabId}` : user.id;
+  const username = user.username;
 
   const token = jwt.sign(
     { userId, username },
@@ -19,6 +30,7 @@ export async function GET() {
     token,
     userId,
     username,
-    isGuest: !user,
+    isGuest: user.isGuest,
+    guestToken,
   });
 }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { MultiplayerArena, MultiplayerState } from "@/game/MultiplayerArena";
 import { GameSettings, WeaponInventory } from "@/game/ArenaGame";
 import { getGameSocket, disconnectGameSocket } from "@/lib/gameSocket";
+import { fetchGameToken, getClientGuestToken } from "@/lib/tabSession";
 
 const initialState: MultiplayerState = {
   connectionStatus: "connecting",
@@ -44,13 +45,13 @@ export default function MatchPage() {
 
     async function setup() {
       const [tokenRes, invRes, setRes] = await Promise.all([
-        fetch("/api/game-token"),
+        fetchGameToken(),
         fetch("/api/loadout/inventory"),
         fetch("/api/settings"),
       ]);
 
       if (!tokenRes.ok) {
-        setError("You need to log in to play.");
+        setError("Failed to acquire session token.");
         return;
       }
       const { token, userId } = await tokenRes.json();
@@ -89,9 +90,13 @@ export default function MatchPage() {
       hasReported.current = true;
       setReportStatus("saving");
 
+      const guestToken = getClientGuestToken();
       fetch("/api/matches/report", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(guestToken ? { "x-guest-token": guestToken } : {}),
+        },
         body: JSON.stringify({
           won: state.won,
           kills: state.myKills,

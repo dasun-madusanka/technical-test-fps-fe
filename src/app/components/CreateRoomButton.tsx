@@ -2,11 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { io } from "socket.io-client";
-
-const GAME_SERVER_URL = "https://technical-test-fps-server.onrender.com";
-// http://localhost:4000
-// https://technical-test-fps-server.onrender.com
+import { getGameSocket } from "@/lib/gameSocket";
+import { fetchGameToken } from "@/lib/tabSession";
 
 export default function CreateRoomButton() {
   const router = useRouter();
@@ -16,30 +13,43 @@ export default function CreateRoomButton() {
     setLoading(true);
 
     const [tokenRes, weaponRes] = await Promise.all([
-      fetch("/api/game-token"),
+      fetchGameToken(),
       fetch("/api/loadout/equipped"),
     ]);
 
     if (!tokenRes.ok) {
-      alert("You need to log in to create a private lobby.");
+      alert("Failed to acquire session token.");
       setLoading(false);
       return;
     }
     const { token } = await tokenRes.json();
     const weapon = weaponRes.ok ? await weaponRes.json() : null;
 
-    const socket = io(GAME_SERVER_URL, { auth: { token }, transports: ["websocket"] });
-    socket.on("connect", () => {
+    const socket = getGameSocket(token);
+
+    const handleRoomCreated = (data: { roomCode: string }) => {
+      socket.off("room:created", handleRoomCreated);
+      router.push(`/lobby/${data.roomCode}`);
+    };
+    socket.on("room:created", handleRoomCreated);
+
+    const sendCreate = () => {
       socket.emit("room:create", {
         weapon: weapon
-          ? { damage: weapon.damage, fireRate: weapon.fireRate, magazineSize: weapon.magazineSize }
+          ? {
+              damage: weapon.damage,
+              fireRate: weapon.fireRate,
+              magazineSize: weapon.magazineSize,
+            }
           : undefined,
       });
-    });
-    socket.on("room:created", (data: { roomCode: string }) => {
-      socket.disconnect();
-      router.push(`/lobby/${data.roomCode}`);
-    });
+    };
+
+    if (socket.connected) {
+      sendCreate();
+    } else {
+      socket.once("connect", sendCreate);
+    }
   };
 
   return (

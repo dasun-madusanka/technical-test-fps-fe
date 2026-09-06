@@ -84,7 +84,7 @@ const DEFAULT_SECONDARY: WeaponConfig = {
 
 const DEFAULT_MELEE: WeaponConfig = {
   key: "knife",
-  name: "Combat Knife",
+  name: "Shotgun",
   damage: 75,
   fireRate: 150,
   magazineSize: 1,
@@ -802,6 +802,7 @@ export class ArenaGame {
     if (this.botHealth <= 0) {
       this.botAlive = false;
       this.botDying = true;
+      this.bot.model.position.y = 0;
       const attached = this.bot.model.userData.attachedWeapon as THREE.Object3D | undefined;
       if (attached) attached.visible = false;
       gameAssets.playAction(this.bot, "die", 0.15, true);
