@@ -2,6 +2,13 @@
 
 import { MultiplayerState } from "@/game/MultiplayerArena";
 
+function formatTime(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+}
+
 export default function PublicArenaHUD({
   state,
   weaponName,
@@ -18,6 +25,33 @@ export default function PublicArenaHUD({
     <>
       {/* Crosshair */}
       {!state.isDead && !state.matchOver && <div className="crosshair" />}
+
+      {/* Top Center: Round Countdown Timer */}
+      {state.roundTimeRemaining !== undefined && !state.matchOver && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 font-mono flex flex-col items-center pointer-events-none">
+          <div
+            className={`flex items-center gap-2 px-4 py-1.5 rounded-full border backdrop-blur-md shadow-2xl transition-all ${
+              state.roundTimeRemaining <= 30
+                ? "bg-red-950/85 border-red-500/70 text-red-300 animate-pulse scale-105 shadow-[0_0_20px_rgba(239,68,68,0.5)]"
+                : state.roundTimeRemaining <= 60
+                ? "bg-amber-950/80 border-amber-500/50 text-amber-300"
+                : "bg-black/70 border-white/15 text-slate-200"
+            }`}
+          >
+            <span className="text-[10px] tracking-widest uppercase font-bold text-slate-400">
+              TIME
+            </span>
+            <span className="text-lg font-black tracking-wider">
+              {formatTime(state.roundTimeRemaining)}
+            </span>
+          </div>
+          {state.roundTimeRemaining <= 30 && (
+            <span className="text-[10px] text-red-400 font-bold uppercase tracking-wider mt-1 drop-shadow animate-pulse">
+              ROUND ENDING SOON
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Bottom Left: Player Vitals & Weapon Stats */}
       <div className="absolute bottom-6 left-6 z-20 font-mono text-sm text-slate-200 space-y-2.5 w-64 bg-black/60 backdrop-blur-md border border-white/10 p-3 rounded-xl shadow-2xl">
@@ -122,7 +156,7 @@ export default function PublicArenaHUD({
       )}
 
       {/* Center Screen: Eliminated & Respawn Screen */}
-      {state.isDead && (
+      {state.isDead && !state.matchOver && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="text-red-500 text-5xl font-black italic tracking-widest mb-3 animate-pulse">
             ELIMINATED

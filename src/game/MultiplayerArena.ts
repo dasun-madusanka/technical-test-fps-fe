@@ -62,6 +62,22 @@ interface RemotePlayer {
   wasAlive: boolean;
 }
 
+export interface MatchResultEntry {
+  userId: string;
+  username: string;
+  kills: number;
+  deaths: number;
+  won: boolean;
+  rank: number;
+  weapons: { weaponKey: string; kills: number }[];
+}
+
+export interface MatchEndResults {
+  winnerId: string;
+  winnerUsername: string;
+  results: MatchResultEntry[];
+}
+
 export interface MultiplayerState {
   connectionStatus:
     | "connecting"
@@ -85,6 +101,8 @@ export interface MultiplayerState {
   weaponBreakdown: { weaponKey: string; kills: number }[];
   leaderboard: LeaderboardEntry[];
   arenaWinner: string | null;
+  roundTimeRemaining?: number;
+  matchResults?: MatchEndResults | null;
 }
 
 type StateListener = (state: MultiplayerState) => void;
@@ -198,6 +216,8 @@ export class MultiplayerArena {
     weaponBreakdown: [],
     leaderboard: [],
     arenaWinner: null,
+    roundTimeRemaining: 300,
+    matchResults: null,
   };
   private onState: StateListener;
   private myUserId: string | null = null;
@@ -385,6 +405,7 @@ export class MultiplayerArena {
       "match:found",
       (data?: {
         roomId: string;
+        roundTimeRemaining?: number;
         players?: {
           id: string;
           username: string;
@@ -394,7 +415,13 @@ export class MultiplayerArena {
           yaw?: number;
         }[];
       }) => {
-        this.updateState({ connectionStatus: "matched" });
+        this.updateState({
+          connectionStatus: "matched",
+          roundTimeRemaining:
+            data?.roundTimeRemaining !== undefined
+              ? data.roundTimeRemaining
+              : this.state.roundTimeRemaining,
+        });
         const me = data?.players?.find((p) => p.id === this.myUserId);
         if (me && me.x !== undefined && me.z !== undefined) {
           this.camera.position.set(me.x, EYE_HEIGHT, me.z);
@@ -438,7 +465,13 @@ export class MultiplayerArena {
           deaths: number;
           alive: boolean;
         }[];
-      }) => this.applyStateUpdate(data.players),
+        roundTimeRemaining?: number;
+      }) => {
+        if (data.roundTimeRemaining !== undefined) {
+          this.updateState({ roundTimeRemaining: data.roundTimeRemaining });
+        }
+        this.applyStateUpdate(data.players);
+      },
     );
 
     this.socket.on(
@@ -509,22 +542,50 @@ export class MultiplayerArena {
       "match:end",
       (data: {
         winnerId: string;
+        winnerUsername?: string;
         results: {
           userId: string;
+          username?: string;
           kills: number;
           deaths: number;
           won: boolean;
+          rank?: number;
           weapons: { weaponKey: string; kills: number }[];
         }[];
       }) => {
         const me = data.results.find((r) => r.userId === this.myUserId);
         this.running = false;
+        if (typeof document !== "undefined" && document.pointerLockElement) {
+          try {
+            document.exitPointerLock();
+          } catch {}
+        }
+        const formattedResults: MatchResultEntry[] = (data.results || []).map(
+          (r, idx) => ({
+            userId: r.userId,
+            username:
+              r.username ||
+              (r.userId === this.myUserId ? "You" : `Player ${idx + 1}`),
+            kills: r.kills,
+            deaths: r.deaths,
+            won: !!r.won,
+            rank: r.rank ?? idx + 1,
+            weapons: r.weapons || [],
+          }),
+        );
         this.updateState({
           matchOver: true,
           won: !!me?.won,
           myKills: me?.kills ?? this.state.myKills,
           myDeaths: me?.deaths ?? this.state.myDeaths,
           weaponBreakdown: me?.weapons ?? [],
+          roundTimeRemaining: 0,
+          arenaWinner: data.winnerUsername ?? (me?.won ? "You" : null),
+          matchResults: {
+            winnerId: data.winnerId,
+            winnerUsername: data.winnerUsername || (me?.won ? "You" : "Winner"),
+            results: formattedResults,
+          },
         });
         soundManager.play2D(me?.won ? "match_win" : "match_lose");
       },
