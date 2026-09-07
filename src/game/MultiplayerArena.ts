@@ -790,7 +790,8 @@ export class MultiplayerArena {
         continue;
       }
 
-      remote.targetPos.set(p.x, 0, p.z);
+      const jumpOffset = Math.max(0, p.y - EYE_HEIGHT);
+      remote.targetPos.set(p.x, jumpOffset, p.z);
       remote.character.model.rotation.y = p.yaw + Math.PI;
 
       if (p.y > remote.lastY + 0.05 && remote.lastY <= EYE_HEIGHT + 0.05) {
@@ -1074,6 +1075,8 @@ export class MultiplayerArena {
     this.verticalVelocity = JUMP_SPEED;
     this.isGrounded = false;
     soundManager.play2D("jump", 0.6);
+    this.lastMoveSent = 0;
+    this.sendMovementIfDue();
   }
 
   private switchToSlot(slot: number) {
@@ -1325,6 +1328,7 @@ export class MultiplayerArena {
   private interpolateRemotePlayers(delta: number) {
     for (const [id, remote] of this.remotePlayers) {
       if (!remote.wasAlive) {
+        remote.character.model.position.y = 0;
         remote.character.mixer.update(delta);
         continue;
       }
@@ -1339,23 +1343,35 @@ export class MultiplayerArena {
           Math.min(1, delta * 15),
         );
       }
-      // Strictly enforce feet on ground
-      remote.character.model.position.y = 0;
-
-      const moved = remote.character.model.position.distanceTo(before) > 0.005;
-      if (moved !== remote.moving) {
-        remote.moving = moved;
-        gameAssets.playAction(
-          remote.character,
-          moved ? "sprint" : "holding-right",
-          0.2,
-        );
-        if (moved) {
-          soundManager.loopAt(`remote-footsteps-${id}`, "footstep_run", remote.character.model, 0.6);
-        } else {
-          soundManager.stopLoop(`remote-footsteps-${id}`);
-        }
+      // If grounded or very close to ground, keep cleanly at y = 0
+      if (remote.character.model.position.y <= 0.01) {
+        remote.character.model.position.y = 0;
       }
+
+      const isJumping = remote.character.model.position.y > 0.12;
+      const moved =
+        Math.hypot(
+          remote.character.model.position.x - before.x,
+          remote.character.model.position.z - before.z,
+        ) > 0.005;
+
+      if (isJumping) {
+        gameAssets.playAction(remote.character, "jump", 0.1);
+        soundManager.stopLoop(`remote-footsteps-${id}`);
+      } else if (moved) {
+        gameAssets.playAction(remote.character, "sprint", 0.15);
+        soundManager.loopAt(
+          `remote-footsteps-${id}`,
+          "footstep_run",
+          remote.character.model,
+          0.6,
+        );
+      } else {
+        gameAssets.playAction(remote.character, "holding-right", 0.2);
+        soundManager.stopLoop(`remote-footsteps-${id}`);
+      }
+      remote.moving = moved;
+
       remote.character.mixer.update(delta);
     }
   }

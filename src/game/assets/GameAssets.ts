@@ -80,7 +80,18 @@ function createPoxelAnimations(): THREE.AnimationClip[] {
   ];
   const hitClip = new THREE.AnimationClip("emote-no", 0.2, hitTracks);
 
-  return [holdingClip, sprintClip, dieClip, hitClip];
+  // 5. jump: airborne action pose with leg tuck and steady weapon grip
+  const jumpTracks = [
+    makeLegTrack("LegL1", [0, 0.4], [-0.35, -0.25]),
+    makeLegTrack("LegR1", [0, 0.4], [0.3, 0.2]),
+    makeTrack("ArmR1", [0, 0.4], [[1.4, 0, -0.2], [1.4, 0, -0.2]]),
+    makeTrack("ArmL1", [0, 0.4], [[1.25, 0, 0.35], [1.25, 0, 0.35]]),
+    makeTrack("Spine1", [0, 0.4], [[0.05, 0, 0], [0.05, 0, 0]]),
+    makeTrack("Rig1", [0, 0.4], [[Math.PI / 2, 0, 0], [Math.PI / 2, 0, 0]]),
+  ];
+  const jumpClip = new THREE.AnimationClip("jump", 0.4, jumpTracks);
+
+  return [holdingClip, sprintClip, dieClip, hitClip, jumpClip];
 }
 
 class GameAssetsLoader {
