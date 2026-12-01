@@ -13,6 +13,9 @@ model User {
   email        String   @unique
   passwordHash String
   createdAt    DateTime @default(now())
+  /// Device guests are real rows so their history survives; converted on sign-up.
+  isGuest      Boolean  @default(false)
+  lastSeenAt   DateTime @default(now())
 
   level  Int @default(1)
   xp     Int @default(0)
@@ -26,6 +29,8 @@ model User {
 
   settings UserSettings?
   matchResults MatchResult[]
+
+  @@index([isGuest, kills])
 }
 
 model Weapon {
@@ -86,6 +91,13 @@ model MatchResult {
   won       Boolean
   kills     Int
   deaths    Int
+  mode       String  @default("arena") // arena | duel | private
+  headshots  Int     @default(0)
+  bestStreak Int     @default(0)
+  damage     Int     @default(0)
+  placement  Int?
+  xpGained   Int     @default(0)
+  ratingDelta Int    @default(0)
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])

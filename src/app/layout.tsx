@@ -1,16 +1,18 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { GAME_NAME, GAME_DESCRIPTION } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "Arena Clone",
-  description: "A browser-based arena shooter",
+  title: { default: `${GAME_NAME} — Browser Arena Shooter`, template: `%s · ${GAME_NAME}` },
+  description: GAME_DESCRIPTION,
+  applicationName: GAME_NAME,
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  themeColor: "#07090d",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>{children}</body>
