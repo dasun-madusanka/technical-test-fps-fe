@@ -14,7 +14,7 @@ export default function CreateRoomButton() {
 
     const [tokenRes, weaponRes] = await Promise.all([
       fetchGameToken(),
-      fetch("/api/loadout/equipped"),
+      fetch("/api/loadout/inventory"),
     ]);
 
     if (!tokenRes.ok) {
@@ -23,7 +23,7 @@ export default function CreateRoomButton() {
       return;
     }
     const { token } = await tokenRes.json();
-    const weapon = weaponRes.ok ? await weaponRes.json() : null;
+    const inv = weaponRes.ok ? await weaponRes.json() : null;
 
     const socket = getGameSocket(token);
 
@@ -35,12 +35,8 @@ export default function CreateRoomButton() {
 
     const sendCreate = () => {
       socket.emit("room:create", {
-        weapon: weapon
-          ? {
-              damage: weapon.damage,
-              fireRate: weapon.fireRate,
-              magazineSize: weapon.magazineSize,
-            }
+        inventory: inv
+          ? [inv.primary?.key, inv.secondary?.key, inv.melee?.key].map((key: string | undefined) => ({ key: key ?? "" }))
           : undefined,
       });
     };

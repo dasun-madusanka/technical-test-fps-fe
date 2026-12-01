@@ -479,6 +479,7 @@ export function spawnDamageIndicator(
   scene: THREE.Scene,
   point: THREE.Vector3,
   damage: number,
+  color = "#ffea00",
 ): DamageIndicator {
   const canvas = document.createElement("canvas");
   canvas.width = 128;
@@ -496,7 +497,7 @@ export function spawnDamageIndicator(
     ctx.strokeText(damage.toString(), 64, 34);
 
     // Vibrant arcade yellow fill matching client reference image
-    ctx.fillStyle = "#ffea00";
+    ctx.fillStyle = color;
     ctx.fillText(damage.toString(), 64, 34);
   }
 
@@ -587,6 +588,8 @@ export function spawnBulletImpact(
   scene: THREE.Scene,
   point: THREE.Vector3,
   normal?: THREE.Vector3,
+  color = 0xffe090,
+  flashColor = 0xffaa44,
 ): BulletImpact {
   const group = new THREE.Group();
   group.position.copy(point);
@@ -611,7 +614,7 @@ export function spawnBulletImpact(
   const sparkGeo = new THREE.BufferGeometry();
   sparkGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   const sparkMat = new THREE.PointsMaterial({
-    color: 0xffe090,
+    color,
     size: 0.04,
     transparent: true,
     opacity: 1,
@@ -622,7 +625,7 @@ export function spawnBulletImpact(
   group.add(sparkPoints);
 
   const flashMat = new THREE.SpriteMaterial({
-    color: 0xffaa44,
+    color: flashColor,
     transparent: true,
     opacity: 0.9,
     blending: THREE.AdditiveBlending,

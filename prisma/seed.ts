@@ -49,9 +49,9 @@ async function main() {
       key: "knife",
       name: "Shotgun",
       category: "melee",
-      damage: 75,
-      fireRate: 150,
-      magazineSize: 1,
+      damage: 96,
+      fireRate: 75,
+      magazineSize: 6,
       variants: [
         { name: "Standard", unlockType: "kills", unlockAmount: 0, sortOrder: 0 },
         { name: "Bloodedge", unlockType: "kills", unlockAmount: 30, sortOrder: 1 },

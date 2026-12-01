@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Russo+One&display=swap");
 @import "tailwindcss";
 
 :root {
@@ -85,3 +86,108 @@ html, body {
   top: 50%; left: 0; right: 0; height: 2px; transform: translateY(-50%);
 }
 main.fixed { touch-action: none; }
+/* =====================================================================
+   In-game HUD  — chunky, angled panels that match the voxel city look
+   ===================================================================== */
+.hud-root { --hud-accent: #ffc02e; --hud-panel: rgba(10, 14, 20, 0.66); }
+.hud-font { font-family: "Rajdhani", "Bahnschrift", "Arial Narrow", sans-serif; font-weight: 700; letter-spacing: 0.04em; }
+.hud-label { font-family: "Rajdhani", sans-serif; font-weight: 700; font-size: 10px; letter-spacing: 0.25em; color: rgba(255,255,255,0.5); }
+.hud-tag { background: rgba(0,0,0,0.55); padding: 2px 6px; border-left: 2px solid var(--hud-accent); }
+
+.hud-panel {
+  background: linear-gradient(180deg, rgba(18,24,32,0.78), rgba(8,11,16,0.72));
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06);
+  padding: 12px 16px;
+  backdrop-filter: blur(4px);
+}
+.hud-panel-l { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); border-left: 3px solid var(--hud-accent); }
+.hud-panel-r { clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%, 0 14px); border-right: 3px solid var(--hud-accent); }
+
+.hud-timer {
+  font-family: "Rajdhani", sans-serif; font-weight: 700;
+  min-width: 96px; text-align: center; font-size: 28px; line-height: 1; padding: 8px 14px;
+  color: #0b0d10; background: var(--hud-accent);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+}
+.hud-timer-urgent { background: #ff4d4d; color: #fff; animation: hud-pulse 1s ease-in-out infinite; }
+.hud-chip { display: flex; align-items: center; gap: 6px; padding: 0 14px; background: var(--hud-panel); }
+.hud-chip-l { clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%); margin-right: -6px; }
+.hud-chip-r { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); margin-left: -6px; }
+.hud-score { display: flex; align-items: center; gap: 10px; padding: 0 16px; color: #fff; min-width: 120px; }
+.hud-score-me { background: linear-gradient(90deg, rgba(79,216,255,0.15), rgba(79,216,255,0.55)); justify-content: flex-end; margin-right: -6px; clip-path: polygon(8px 0,100% 0,100% 100%,8px 100%,0 50%); }
+.hud-score-enemy { background: linear-gradient(270deg, rgba(255,77,77,0.15), rgba(255,77,77,0.6)); margin-left: -6px; clip-path: polygon(0 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,0 100%); }
+
+.hud-minimap {
+  position: relative; border-radius: 9999px; overflow: hidden;
+  border: 3px solid rgba(10,14,20,0.85); box-shadow: 0 0 0 2px var(--hud-accent), 0 6px 20px rgba(0,0,0,0.4);
+}
+
+.hud-feed {
+  display: flex; align-items: center; gap: 8px;
+  font-family: "Rajdhani", sans-serif; font-weight: 700; font-size: 14px;
+  padding: 3px 10px; background: rgba(8,11,16,0.62); color: #fff;
+  animation: hud-feed-in 0.22s ease-out;
+}
+.hud-feed-me { background: linear-gradient(90deg, rgba(255,192,46,0.0), rgba(255,192,46,0.35)); border-right: 3px solid var(--hud-accent); }
+.hud-feed-dead { background: linear-gradient(90deg, rgba(255,77,77,0.0), rgba(255,77,77,0.35)); border-right: 3px solid #ff4d4d; }
+
+.hud-hitmarker { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 25; animation: hud-hit 0.32s ease-out forwards; }
+.hud-hitmarker span { position: absolute; width: 10px; height: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.7); }
+.hud-hitmarker span:nth-child(1) { transform: translate(-15px,-11px) rotate(45deg); }
+.hud-hitmarker span:nth-child(2) { transform: translate(5px,-11px) rotate(-45deg); }
+.hud-hitmarker span:nth-child(3) { transform: translate(-15px,9px) rotate(-45deg); }
+.hud-hitmarker span:nth-child(4) { transform: translate(5px,9px) rotate(45deg); }
+.hud-hit-head span { background: #ffc02e; width: 12px; }
+.hud-hit-kill span { background: #ff3b3b; width: 14px; height: 3px; }
+.hud-hit-kill { animation-duration: 0.45s; }
+.hud-hit-blocked span { background: #5fd4ff; }
+
+.hud-dmg-dir { width: 360px; height: 360px; }
+.hud-dmg-arc {
+  position: absolute; left: 50%; top: 0; width: 120px; height: 40px; transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 0%, rgba(255,40,40,0.95), rgba(255,40,40,0) 70%);
+  clip-path: polygon(0 0, 100% 0, 75% 100%, 25% 100%);
+  animation: hud-fade-out 1.4s ease-out forwards;
+}
+.hud-lowhp { background: radial-gradient(ellipse at center, transparent 45%, rgba(170,0,0,0.55) 100%); animation: hud-pulse 1s ease-in-out infinite; }
+.hud-hurt { background: radial-gradient(ellipse at center, transparent 50%, rgba(255,0,0,0.45) 100%); animation: hud-fade-out 0.45s ease-out forwards; }
+.hud-death { background: radial-gradient(ellipse at center, rgba(60,0,0,0.15) 20%, rgba(40,0,0,0.75) 100%); animation: hud-fade-in 0.4s ease-out; }
+.hud-scope { background: radial-gradient(circle at center, transparent 0, transparent 34vh, rgba(0,0,0,0.96) 34.4vh); }
+
+.hud-announce { animation: hud-announce 2.4s cubic-bezier(.2,.9,.3,1) forwards; }
+.hud-announce-title { font-family: "Russo One", "Rajdhani", sans-serif; font-size: clamp(28px, 4.5vw, 56px); line-height: 1; letter-spacing: 0.06em; -webkit-text-stroke: 1.5px rgba(0,0,0,0.6); text-shadow: 0 4px 0 rgba(0,0,0,0.45); }
+.hud-tone-gold { color: #ffc02e; }
+.hud-tone-red { color: #ff4d4d; }
+.hud-tone-blue { color: #5fd4ff; }
+.hud-tone-white { color: #ffffff; }
+.hud-points { font-size: 18px; text-shadow: 0 2px 0 rgba(0,0,0,0.6); animation: hud-points 1.6s ease-out forwards; white-space: nowrap; }
+.hud-reload-fill { width: 0; animation-name: hud-grow; animation-timing-function: linear; animation-fill-mode: forwards; }
+
+@keyframes hud-hit { 0% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes hud-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes hud-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hud-pulse { 0%,100% { opacity: 0.75; } 50% { opacity: 1; } }
+@keyframes hud-feed-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hud-grow { from { width: 0; } to { width: 100%; } }
+@keyframes hud-announce {
+  0% { transform: translateX(-50%) scale(1.8); opacity: 0; }
+  10% { transform: translateX(-50%) scale(0.95); opacity: 1; }
+  16% { transform: translateX(-50%) scale(1); }
+  80% { opacity: 1; }
+  100% { transform: translateX(-50%) translateY(-12px); opacity: 0; }
+}
+@keyframes hud-points { 0% { transform: translateY(6px); opacity: 0; } 12% { transform: none; opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-18px); opacity: 0; } }
+
+/* range input used by the settings panels */
+.hud-range { -webkit-appearance: none; appearance: none; height: 4px; background: linear-gradient(90deg, #ffc02e var(--pct, 50%), #2a2a30 var(--pct, 50%)); outline: none; cursor: pointer; }
+.hud-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: #fff; border: 2px solid #000; transform: rotate(45deg); }
+.hud-range::-moz-range-thumb { width: 12px; height: 12px; background: #fff; border: 2px solid #000; border-radius: 0; }
+
+/* menu overlay */
+.menu-overlay { background: radial-gradient(ellipse at center, rgba(8,11,16,0.55), rgba(0,0,0,0.88)); backdrop-filter: blur(6px); }
+.menu-btn { font-family: "Rajdhani", sans-serif; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; padding: 12px 20px; text-align: left; transition: all .15s ease; border-left: 3px solid transparent; color: rgba(255,255,255,0.75); }
+.menu-btn:hover { background: rgba(255,255,255,0.06); color: #fff; border-left-color: rgba(255,192,46,0.6); padding-left: 26px; }
+.menu-btn-active { background: rgba(255,192,46,0.14); color: #fff; border-left-color: #ffc02e; }
+.menu-btn-primary { background: #ffc02e; color: #0b0d10; border-left-color: #0b0d10; }
+.menu-btn-primary:hover { background: #ffd15e; color: #0b0d10; }
