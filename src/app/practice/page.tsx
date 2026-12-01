@@ -1,76 +1,101 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { AimTrainer, AimStats } from "@/game/AimTrainer";
-import StatsHUD from "@/app/components/StatsHUD";
+import { useEffect, useMemo, useState } from "react";
+import GameScreen from "@/app/components/game/GameScreen";
+import MenuChrome from "@/app/components/ui/MenuChrome";
+import { Badge, Button, Panel, SectionTitle } from "@/app/components/ui/ui";
+import { BotDifficulty, DEFAULT_PRACTICE, PracticeOptions } from "@/game/practice/LocalGameServer";
 
-const initialStats: AimStats = {
-  shots: 0,
-  hits: 0,
-  misses: 0,
-  accuracy: 0,
-  targetsDestroyed: 0,
-  score: 0,
-  avgReactionMs: 0,
-};
+const DIFFS: { key: BotDifficulty; label: string; desc: string; color: string }[] = [
+  { key: "easy", label: "Recruit", desc: "Slow reactions, loose aim. Learn the map.", color: "#4dff7c" },
+  { key: "normal", label: "Soldier", desc: "Fair fights. Bots strafe and punish mistakes.", color: "#ffc02e" },
+  { key: "hard", label: "Veteran", desc: "Fast, accurate and they love headshots.", color: "#ff4d4d" },
+];
 
+const STORAGE_KEY = "vf_practice_opts";
+
+function loadOpts(): PracticeOptions {
+  if (typeof window === "undefined") return DEFAULT_PRACTICE;
+  try {
+    return { ...DEFAULT_PRACTICE, ...JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}") };
+  } catch {
+    return DEFAULT_PRACTICE;
+  }
+}
+
+/** Offline Bot Training — same engine, map and HUD as online play. */
 export default function PracticePage() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const trainerRef = useRef<AimTrainer | null>(null);
-  const [stats, setStats] = useState<AimStats>(initialStats);
+  const [opts, setOpts] = useState<PracticeOptions>(DEFAULT_PRACTICE);
   const [started, setStarted] = useState(false);
-
+  // restore last setup after hydration (localStorage is client-only)
   useEffect(() => {
-    if (!canvasRef.current) return;
-    const trainer = new AimTrainer(canvasRef.current, setStats);
-    trainerRef.current = trainer;
-
-    return () => {
-      trainer.dispose();
-    };
+    setOpts(loadOpts()); // eslint-disable-line react-hooks/set-state-in-effect
   }, []);
+  // stable object so the game doesn't reboot on every render
+  const frozen = useMemo(() => ({ ...opts }), [started]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleStart = () => {
-    trainerRef.current?.start();
+  if (started) return <GameScreen mode="practice" practice={frozen} />;
+
+  const set = (patch: Partial<PracticeOptions>) => setOpts((o) => ({ ...o, ...patch }));
+  const start = () => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(opts));
+    } catch {
+      /* ignore */
+    }
     setStarted(true);
-    canvasRef.current?.requestPointerLock();
   };
 
   return (
-    <main className="fixed inset-0 overflow-hidden bg-black">
-      <canvas
-        ref={canvasRef}
-        className="block"
-        style={{ width: "100%", height: "100%" }}
-      />
+    <MenuChrome>
+      <div className="max-w-5xl mx-auto space-y-6 ui-stagger">
+        <SectionTitle eyebrow="Offline · no stats affected" title="Bot Training" right={<Badge color="#5fd4ff">SAME MAP · SAME RULES</Badge>} />
 
-      {started && <StatsHUD stats={stats} />}
-      {started && <div className="crosshair" />}
-
-      {!started && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/70 text-center px-6">
-          <h1 className="text-3xl font-bold text-cyan-400 mb-2">
-            PRACTICE MODE
-          </h1>
-          <p className="text-slate-400 mb-6 max-w-sm">
-            Click start, then click again on the canvas to lock your mouse.
-            Shoot the spheres. Track your accuracy and reaction time.
-          </p>
-          <button
-            onClick={handleStart}
-            className="px-8 py-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition mb-4"
-          >
-            START
-          </button>
-          <Link
-            href="/"
-            className="text-slate-500 text-sm hover:text-slate-300"
-          >
-            ← Back to home
-          </Link>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {DIFFS.map((d) => (
+            <button
+              key={d.key}
+              onClick={() => set({ difficulty: d.key })}
+              className={`ui-panel ui-card-hover p-5 text-left ${opts.difficulty === d.key ? "ui-panel-accent" : ""}`}
+              style={opts.difficulty === d.key ? { boxShadow: `inset 0 0 0 1px ${d.color}` } : undefined}
+            >
+              <div className="ui-font text-xs tracking-[0.3em]" style={{ color: d.color }}>
+                {d.key.toUpperCase()}
+              </div>
+              <div className="ui-display text-2xl text-white mt-1">{d.label}</div>
+              <p className="text-white/55 text-sm mt-2">{d.desc}</p>
+            </button>
+          ))}
         </div>
-      )}
-    </main>
+
+        <Panel className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Choice label="BOTS" value={opts.bots} options={[1, 2, 3, 4, 5, 7]} onChange={(v) => set({ bots: v })} />
+          <Choice label="KILLS TO WIN" value={opts.scoreLimit} options={[10, 20, 30]} onChange={(v) => set({ scoreLimit: v })} />
+          <Choice label="MINUTES" value={opts.roundMinutes} options={[3, 5, 10]} onChange={(v) => set({ roundMinutes: v })} />
+        </Panel>
+
+        <div className="flex flex-col sm:flex-row gap-3 items-center">
+          <Button variant="primary" size="lg" className="min-w-[280px]" onClick={start}>
+            ▶ Start training
+          </Button>
+          <p className="text-white/45 text-sm">Tip: hold right-click to aim, Shift to sprint, and the shotgun (3) wins close fights.</p>
+        </div>
+      </div>
+    </MenuChrome>
+  );
+}
+
+function Choice({ label, value, options, onChange }: { label: string; value: number; options: number[]; onChange: (v: number) => void }) {
+  return (
+    <div>
+      <div className="hud-label mb-2">{label}</div>
+      <div className="flex gap-1">
+        {options.map((o) => (
+          <button key={o} onClick={() => onChange(o)} className={`ui-tab flex-1 !text-base ${value === o ? "ui-tab-active" : ""}`}>
+            {o}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

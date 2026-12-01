@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Navbar from "@/app/components/Navbar";
+import { Panel, SectionTitle } from "@/app/components/ui/ui";
 import {
   AimSettingsPanel,
   AudioSettingsPanel,
@@ -121,30 +121,20 @@ export default function SettingsPage() {
 
   if (!settings) {
     return (
-      <div className="min-h-screen bg-black">
-        <Navbar />
-        <main className="flex items-center justify-center py-20">
-          <p className="text-[#7a7a82] font-mono">Loading settings...</p>
-        </main>
-      </div>
+      <div className="h-96 ui-skeleton" />
     );
   }
 
   return (
-    <div className="min-h-screen bg-black">
-      <Navbar />
-      <main className="px-4 sm:px-6 py-6">
-        <div className="max-w-5xl mx-auto">
-          <h1 className="hud-font text-3xl tracking-[0.2em] text-white mb-5">SETTINGS</h1>
+    <div className="max-w-5xl mx-auto ui-page-in">
+          <SectionTitle eyebrow={isGuest ? "Saved on this device" : "Synced to your account"} title="Settings" />
           <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-6">
             <div className="flex md:flex-col gap-2 overflow-x-auto">
               {TABS.map((t) => (
                 <button
                   key={t}
                   onClick={() => setTab(t)}
-                  className={`flex items-center gap-3 text-left px-4 py-3.5 text-sm font-bold uppercase tracking-wide transition shrink-0 ${
-                    tab === t ? "xa-tab-active" : "xa-tab-inactive hover:text-white"
-                  }`}
+                  className={`ui-tab flex items-center gap-3 text-left !px-4 !py-3.5 shrink-0 ${tab === t ? "ui-tab-active" : ""}`}
                 >
                   <TabIcon tab={t} active={tab === t} />
                   {t}
@@ -152,7 +142,7 @@ export default function SettingsPage() {
               ))}
             </div>
 
-            <div>
+            <Panel className="p-4 md:p-6">
               {tab === "Controls" && (
                 <>
                   <AimSettingsPanel
@@ -177,7 +167,7 @@ export default function SettingsPage() {
                     </button>
                   </div>
                   {KEY_LABELS.map(({ field, label }) => (
-                    <div key={field} className="flex items-center justify-between xa-panel px-5 py-3.5 -mt-px">
+                    <div key={field} className="flex items-center justify-between bg-white/[0.03] hover:bg-white/[0.05] transition border-b border-white/5 px-5 py-3.5 -mt-px">
                       <span className="text-sm text-[#d7d7dd]">{label}</span>
                       <div className="flex items-center gap-3">
                         <button
@@ -204,13 +194,13 @@ export default function SettingsPage() {
                       </div>
                     </div>
                   ))}
-                  <div className="xa-panel px-5 py-3 -mt-px text-[12px] text-[#6c6c74] font-mono">
+                  <div className="bg-white/[0.03] hover:bg-white/[0.05] transition border-b border-white/5 px-5 py-3 -mt-px text-[12px] text-[#6c6c74] font-mono">
                     Fixed: Shift sprint · Mouse L fire · Mouse R aim · 1/2/3/wheel weapons · Q last weapon · Tab scoreboard · Esc menu
                   </div>
                   {bindError && <p className="text-red-400 text-xs font-mono mt-3">{bindError}</p>}
 
                   <div className="pt-6 flex items-center gap-4">
-                    <button onClick={save} disabled={status === "saving"} className="xa-btn-primary px-6 py-2.5 text-sm disabled:opacity-50">
+                    <button onClick={save} disabled={status === "saving"} className="ui-btn ui-btn-primary">
                       {status === "saving" ? "SAVING..." : "SAVE CONTROLS"}
                     </button>
                     <span className="text-xs font-mono text-[#8a8a90]">
@@ -244,10 +234,8 @@ export default function SettingsPage() {
                   </button>
                 </div>
               )}
-            </div>
+            </Panel>
           </div>
-        </div>
-      </main>
     </div>
   );
 }

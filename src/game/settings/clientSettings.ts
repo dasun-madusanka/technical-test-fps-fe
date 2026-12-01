@@ -33,6 +33,7 @@ export interface ClientSettings {
   // aim
   adsMode: "hold" | "toggle";
   invertY: boolean;
+  wheelSwitch: boolean; // mouse wheel / touchpad scroll switches weapons
 
   // crosshair
   crosshairStyle: CrosshairStyle;
@@ -71,6 +72,7 @@ export const DEFAULT_CLIENT_SETTINGS: ClientSettings = {
 
   adsMode: "hold",
   invertY: false,
+  wheelSwitch: true,
 
   crosshairStyle: "cross",
   crosshairColor: "#ffffff",

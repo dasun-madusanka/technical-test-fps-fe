@@ -106,7 +106,7 @@ export default function PauseMenu(props: PauseMenuProps) {
               {tab === "Video" && <VideoSettingsPanel inGame />}
               {tab === "Crosshair" && <CrosshairSettingsPanel />}
               {tab === "Controls" && (
-                <div className="xa-panel p-5 text-sm text-white/70">
+                <div className="hud-panel p-5 text-sm text-white/70">
                   Key bindings can be changed on the Settings page (from the main menu). Current bindings:
                   <div className="grid grid-cols-2 gap-2 mt-3">
                     {props.bindings.map((b) => (

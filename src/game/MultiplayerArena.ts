@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Socket } from "socket.io-client";
-import { GameSettings, WeaponInventory, DEFAULT_SETTINGS } from "./ArenaGame";
+import { GameSettings, WeaponInventory, DEFAULT_SETTINGS } from "@/game/types";
 import {
   gameAssets,
   ASSET_PATHS,
@@ -42,7 +42,7 @@ import {
 
 // ------------------------------------------------------------------ types
 
-export type GameMode = "arena" | "duel" | "private";
+export type GameMode = "arena" | "duel" | "private" | "practice";
 
 export interface LeaderboardEntry {
   id: string;
@@ -244,7 +244,7 @@ export function createInitialMultiplayerState(mode: GameMode = "arena"): Multipl
   return {
     connectionStatus: "connecting",
     mode,
-    scoreLimit: mode === "arena" ? 30 : 10,
+    scoreLimit: mode === "arena" ? 30 : mode === "practice" ? 20 : 10,
     myHealth: 100,
     myAmmo: 30,
     magazineSize: 30,
@@ -273,7 +273,7 @@ export function createInitialMultiplayerState(mode: GameMode = "arena"): Multipl
     weaponBreakdown: [],
     leaderboard: [],
     arenaWinner: null,
-    roundTimeRemaining: mode === "arena" ? 300 : undefined,
+    roundTimeRemaining: mode === "arena" || mode === "practice" ? 300 : undefined,
     roundNumber: 1,
     nextRoundIn: 0,
     matchResults: null,
@@ -1482,15 +1482,43 @@ export class MultiplayerArena {
     this.keys[e.code] = false;
   };
 
+  /**
+   * Touchpads send a burst of tiny wheel events for a two-finger drag and keep
+   * sending "momentum" events for a second or two afterwards. Treating each one
+   * as a weapon switch made the gun cycle (and sound like firing) on its own.
+   * We accumulate the delta, require a deliberate notch, and ignore the rest of
+   * the gesture after a switch.
+   */
+  private wheelAccum = 0;
+  private wheelLastAt = 0;
+  private wheelLockedUntil = 0;
   private handleWheel = (e: WheelEvent) => {
-    if (!this.canAct) return;
     e.preventDefault();
-    const dir = e.deltaY > 0 ? 1 : -1;
+    if (!this.canAct || !this.client.wheelSwitch) return;
+    const now = performance.now();
+    // a pause in the event stream marks the start of a new gesture
+    if (now - this.wheelLastAt > 220) this.wheelAccum = 0;
+    this.wheelLastAt = now;
+    if (now < this.wheelLockedUntil) {
+      this.wheelLockedUntil = now + 220; // still the same gesture/momentum tail
+      return;
+    }
+    const px = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+    if (Math.sign(px) !== Math.sign(this.wheelAccum)) this.wheelAccum = 0;
+    this.wheelAccum += px;
+    if (Math.abs(this.wheelAccum) < 90) return;
+    const dir = this.wheelAccum > 0 ? 1 : -1;
+    this.wheelAccum = 0;
+    this.wheelLockedUntil = now + 220;
     this.switchToSlot((this.currentSlot + dir + 3) % 3);
   };
 
   private handleMouseMove = (e: MouseEvent) => {
     if (!this.locked || this.state.isDead || this.state.matchOver) return;
+    // Safety net: if a button-up event was lost (touchpad gestures, alt-tab…)
+    // the live button mask tells us the trigger is no longer held.
+    if (this.fireHeld && (e.buttons & 1) === 0) this.fireHeld = false;
+    if (this.adsHeld && (e.buttons & 2) === 0) this.adsHeld = false;
     // Ignore the occasional huge spike some browsers emit right after locking.
     if (Math.abs(e.movementX) > 600 || Math.abs(e.movementY) > 600) return;
     const hip = BASE_SENS * (this.controls.mouseSens / 0.7);

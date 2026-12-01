@@ -98,6 +98,7 @@ class GameAssetsLoader {
   private loader = new GLTFLoader();
   private fbxLoader = new FBXLoader();
   private textureLoader = new THREE.TextureLoader();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- heterogeneous asset cache (GLTF, FBX, groups)
   private cache = new Map<string, Promise<any>>();
   private poxelBasePromise: Promise<THREE.Group> | null = null;
   private poxelSkinTextures = new Map<string, THREE.Texture>();

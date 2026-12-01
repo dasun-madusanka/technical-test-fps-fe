@@ -24,7 +24,7 @@ export function useClientSettings(): ClientSettings {
 
 export function SettingRow({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 xa-panel px-5 py-3.5 -mt-px">
+    <div className="flex items-center justify-between gap-4 bg-white/[0.03] hover:bg-white/[0.05] transition border-b border-white/5 px-5 py-3.5 -mt-px">
       <div className="min-w-0">
         <div className="text-sm text-[#d7d7dd]">{label}</div>
         {hint && <div className="text-[11px] text-[#6c6c74] mt-0.5">{hint}</div>}
@@ -184,7 +184,7 @@ export function CrosshairSettingsPanel() {
   const styles: CrosshairStyle[] = ["cross", "tee", "dot", "circle"];
   return (
     <div>
-      <div className="xa-panel px-5 py-6 flex items-center justify-center">
+      <div className="bg-white/[0.03] hover:bg-white/[0.05] transition border-b border-white/5 px-5 py-6 flex items-center justify-center">
         <div
           className="relative w-48 h-28 border border-[#26262b]"
           style={{ background: "linear-gradient(180deg,#8fd0f0 0%,#9fdcff 55%,#3a4046 56%,#24282b 100%)" }}
@@ -248,6 +248,9 @@ export function AimSettingsPanel({
       </SettingRow>
       <SettingRow label="Invert vertical look">
         <Toggle value={s.invertY} onChange={(v) => updateClientSettings({ invertY: v })} />
+      </SettingRow>
+      <SettingRow label="Scroll wheel switches weapon" hint="Turn off if you play on a touchpad">
+        <Toggle value={s.wheelSwitch} onChange={(v) => updateClientSettings({ wheelSwitch: v })} />
       </SettingRow>
     </div>
   );

@@ -2,15 +2,29 @@
 
 import type { GameMode, MatchResultEntry, MultiplayerState } from "@/game/MultiplayerArena";
 import WeaponIcon from "./WeaponIcon";
+import Link from "next/link";
+
+export interface MatchReward {
+  xpGained: number;
+  level: number;
+  leveledUp: boolean;
+  ratingDelta: number;
+  rating: number;
+  isGuest: boolean;
+}
 
 export default function MatchResults({
   state,
   myUserId,
   mode,
   reportStatus,
+  reward,
+  isGuest,
   onPlayAgain,
   onLeave,
 }: {
+  reward?: MatchReward | null;
+  isGuest?: boolean;
   state: MultiplayerState;
   myUserId: string | null;
   mode: GameMode;
@@ -40,13 +54,13 @@ export default function MatchResults({
       <div className="w-full max-w-2xl hud-announce" style={{ animation: "hud-fade-in .4s ease-out" }}>
         <div className="text-center mb-5">
           <div className="hud-font text-xs tracking-[0.5em] text-white/50">
-            {mode === "arena" ? `ROUND ${state.roundNumber} COMPLETE` : "MATCH COMPLETE"}
+            {mode === "arena" ? `ROUND ${state.roundNumber} COMPLETE` : mode === "practice" ? "TRAINING COMPLETE" : "MATCH COMPLETE"}
           </div>
           <h2
             className={`hud-announce-title mt-1 ${state.won ? "hud-tone-gold" : "hud-tone-white"}`}
             style={{ fontSize: "clamp(44px,8vw,84px)" }}
           >
-            {state.won ? "VICTORY" : mode === "arena" ? `#${me?.rank ?? "-"} PLACE` : "DEFEAT"}
+            {state.won ? "VICTORY" : mode === "arena" || mode === "practice" ? `#${me?.rank ?? "-"} PLACE` : "DEFEAT"}
           </h2>
           <div className="hud-font text-sm tracking-[0.2em] text-white/70 mt-1">
             WINNER · <span className="text-[#ffc02e]">{winner?.username ?? "—"}</span> ({winner?.kills ?? 0} kills)
@@ -115,18 +129,47 @@ export default function MatchResults({
           </div>
         )}
 
+        {reward && (
+          <div className="hud-panel flex flex-wrap items-center gap-x-6 gap-y-2 mb-4">
+            <div>
+              <div className="hud-label">XP EARNED</div>
+              <div className="hud-font text-2xl text-[#ffc02e]">+{reward.xpGained}</div>
+            </div>
+            {reward.leveledUp && (
+              <div className="hud-font text-lg text-white animate-pulse">⬆ LEVEL {reward.level}!</div>
+            )}
+            {reward.ratingDelta !== 0 && (
+              <div>
+                <div className="hud-label">RANK RATING</div>
+                <div className={`hud-font text-2xl ${reward.ratingDelta > 0 ? "text-emerald-300" : "text-red-300"}`}>
+                  {reward.ratingDelta > 0 ? "+" : ""}
+                  {reward.ratingDelta} <span className="text-sm text-white/50">→ {reward.rating}</span>
+                </div>
+              </div>
+            )}
+            {isGuest && (
+              <Link href="/register" className="ml-auto ui-btn ui-btn-primary ui-btn-sm">
+                Save progress
+              </Link>
+            )}
+          </div>
+        )}
+        {mode === "practice" && (
+          <p className="text-center text-xs font-mono text-white/45 mb-3">Training matches don&apos;t affect your stats or rating.</p>
+        )}
+
         <div className="flex flex-col sm:flex-row gap-2">
           {mode === "arena" && state.nextRoundIn > 0 ? (
             <div className="flex-1 menu-btn menu-btn-primary !text-center">NEXT ROUND IN {state.nextRoundIn}s</div>
           ) : (
             onPlayAgain && (
               <button className="flex-1 menu-btn menu-btn-primary !text-center" onClick={onPlayAgain}>
-                {mode === "duel" ? "FIND NEW MATCH" : "PLAY AGAIN"}
+                {mode === "duel" ? "FIND NEW MATCH" : mode === "practice" ? "RUN IT BACK" : "PLAY AGAIN"}
               </button>
             )
           )}
           <button className="flex-1 menu-btn border border-white/15 !text-center" onClick={onLeave}>
-            MAIN MENU
+            {mode === "practice" ? "CHANGE SETUP" : "MAIN MENU"}
           </button>
         </div>
       </div>

@@ -3,7 +3,7 @@
  * (technical-test-fps-server/src/weapons.ts). Gameplay numbers MUST match the
  * server; the extra "feel" fields (recoil, spread, zoom) are client-only.
  */
-import type { WeaponConfig, WeaponInventory } from "./ArenaGame";
+import type { WeaponConfig, WeaponInventory } from "@/game/types";
 
 export interface WeaponProfile {
   key: string;

@@ -77,7 +77,7 @@ export default function GameHUD({ state, game }: { state: MultiplayerState; game
   const me = state.leaderboard.find((p) => p.isMe);
   const rank = me ? state.leaderboard.indexOf(me) + 1 : 0;
   const leader = state.leaderboard[0];
-  const isArena = state.mode === "arena";
+  const isArena = state.mode === "arena" || state.mode === "practice";
   const opp = state.leaderboard.find((p) => !p.isMe);
   const ammoLow = weapon && state.myAmmo <= Math.ceil(weapon.magazineSize * 0.25);
 
@@ -364,7 +364,7 @@ export function Scoreboard({ state }: { state: MultiplayerState }) {
       <div className="hud-panel w-[min(640px,92vw)] p-0">
         <div className="flex items-center justify-between px-5 py-3 border-b border-white/10">
           <span className="hud-font text-xl tracking-[0.2em] text-white">
-            {state.mode === "arena" ? "FREE FOR ALL" : "DUEL"}
+            {state.mode === "practice" ? "BOT TRAINING" : state.mode === "arena" ? "FREE FOR ALL" : "DUEL"}
           </span>
           <span className="hud-font text-sm text-white/60">
             {formatTime(state.roundTimeRemaining ?? 0)} · FIRST TO {state.scoreLimit}
