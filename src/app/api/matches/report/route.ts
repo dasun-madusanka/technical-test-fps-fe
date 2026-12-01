@@ -16,20 +16,20 @@ export async function POST(req: NextRequest) {
 
   const { user } = await getCurrentUserOrGuestWithTab(tabId, guestTokenHeader);
 
-  const body = await req.json();
-  const { won = false, kills = 0, deaths = 0, weapons, userId: reportUserId } = body;
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid match report." }, { status: 400 });
+  }
+  const { won = false, weapons } = body;
+  // Stats are only ever written to the caller's own account, and clamped to
+  // sane per-match values so a tampered client cannot inflate the leaderboard.
+  const clampInt = (v: unknown, max: number) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : NaN;
+  const kills = clampInt(body.kills ?? 0, 60);
+  const deaths = clampInt(body.deaths ?? 0, 200);
+  const targetUser = user;
 
-  const targetUserId =
-    typeof reportUserId === "string" && reportUserId.includes(":")
-      ? reportUserId.split(":")[0]
-      : user.id;
-
-  const targetUser =
-    (await prisma.user.findUnique({
-      where: { id: targetUserId },
-    })) ?? user;
-
-  if (typeof kills !== "number" || typeof deaths !== "number") {
+  if (Number.isNaN(kills) || Number.isNaN(deaths)) {
     return NextResponse.json(
       { error: "Invalid match report." },
       { status: 400 },
@@ -64,7 +64,9 @@ export async function POST(req: NextRequest) {
 
   if (Array.isArray(weapons)) {
     for (const w of weapons) {
-      if (!w.weaponKey || !w.kills) continue;
+      if (!w || typeof w.weaponKey !== "string" || typeof w.kills !== "number" || w.kills <= 0) continue;
+      const wKills = Math.min(60, Math.floor(w.kills));
+      const wHeadshots = typeof w.headshots === "number" ? Math.max(0, Math.min(wKills, Math.floor(w.headshots))) : 0;
       const weapon = await prisma.weapon.findUnique({
         where: { key: w.weaponKey },
       });
@@ -72,14 +74,14 @@ export async function POST(req: NextRequest) {
       await prisma.playerWeaponStat.upsert({
         where: { userId_weaponId: { userId: user.id, weaponId: weapon.id } },
         update: {
-          kills: { increment: w.kills },
-          headshots: { increment: w.headshots ?? 0 },
+          kills: { increment: wKills },
+          headshots: { increment: wHeadshots },
         },
         create: {
           userId: user.id,
           weaponId: weapon.id,
-          kills: w.kills,
-          headshots: w.headshots ?? 0,
+          kills: wKills,
+          headshots: wHeadshots,
         },
       });
     }

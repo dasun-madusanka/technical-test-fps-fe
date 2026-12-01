@@ -71,6 +71,10 @@ export const ARENA_SPAWN_POINTS: SpawnPoint[] = [
   { x: -6.0, y: EYE_HEIGHT, z: -12.0, yaw: Math.PI * 0.25 },  // South-West Courtyard
 ];
 
+// Every spawn faces the arena centre. (Camera yaw 0 looks down -Z, so the
+// heading towards the origin from (x, z) is atan2(x, z).)
+for (const p of ARENA_SPAWN_POINTS) p.yaw = Math.atan2(p.x, p.z);
+
 // -------------------------------------------------------------
 // Modular Street Ground Layout (6x6 Grid of 8m x 8m tiles = 48m x 48m)
 // -------------------------------------------------------------

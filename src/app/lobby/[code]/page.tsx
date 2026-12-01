@@ -11,6 +11,7 @@ interface LobbyPlayer {
   id: string;
   username: string;
   ready: boolean;
+  isHost?: boolean;
 }
 
 interface ChatMsg {
@@ -30,6 +31,8 @@ export default function LobbyPage() {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [chatInput, setChatInput] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [hostId, setHostId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,7 +40,7 @@ export default function LobbyPage() {
     async function connect() {
       const [tokenRes, weaponRes] = await Promise.all([
         fetchGameToken(),
-        fetch("/api/loadout/equipped"),
+        fetch("/api/loadout/inventory"),
       ]);
 
       if (!tokenRes.ok) {
@@ -45,15 +48,29 @@ export default function LobbyPage() {
         return;
       }
       const { token, userId } = await tokenRes.json();
-      const weapon = weaponRes.ok ? await weaponRes.json() : null;
+      const inv = weaponRes.ok ? await weaponRes.json() : null;
+      const inventory = inv
+        ? [inv.primary?.key, inv.secondary?.key, inv.melee?.key].map((key: string | undefined) => ({ key: key ?? "" }))
+        : undefined;
       if (cancelled) return;
       setMyUserId(userId);
 
       const socket = getGameSocket(token);
       socketRef.current = socket;
 
-      const onPlayerJoined = (data: { players: LobbyPlayer[] }) => setPlayers(data.players);
-      const onRoomError = (data: { message: string }) => setError(data.message);
+      const onPlayerJoined = (data: { players: LobbyPlayer[]; hostId?: string | null }) => {
+        setPlayers(data.players);
+        if (data.hostId !== undefined) setHostId(data.hostId);
+      };
+      const onPlayerLeft = (data: { players?: LobbyPlayer[] }) => {
+        if (data.players) setPlayers(data.players);
+      };
+      const onRoomError = (data: { message: string; soft?: boolean }) => {
+        if (data.soft) {
+          setNotice(data.message);
+          setTimeout(() => setNotice(""), 3000);
+        } else setError(data.message);
+      };
       const onChatMessage = (msg: ChatMsg) => setMessages((prev) => [...prev, msg]);
       const onMatchFound = () => {
         navigatingToMatch.current = true;
@@ -61,6 +78,7 @@ export default function LobbyPage() {
       };
 
       socket.on("room:playerJoined", onPlayerJoined);
+      socket.on("room:playerLeft", onPlayerLeft);
       socket.on("room:error", onRoomError);
       socket.on("room:chatMessage", onChatMessage);
       socket.on("match:found", onMatchFound);
@@ -68,15 +86,14 @@ export default function LobbyPage() {
       const attemptJoin = () =>
         socket.emit("room:join", {
           roomCode: params.code,
-          weapon: weapon
-            ? { damage: weapon.damage, fireRate: weapon.fireRate, magazineSize: weapon.magazineSize }
-            : undefined,
+          inventory,
         });
       if (socket.connected) attemptJoin();
       else socket.once("connect", attemptJoin);
 
       return () => {
         socket.off("room:playerJoined", onPlayerJoined);
+        socket.off("room:playerLeft", onPlayerLeft);
         socket.off("room:error", onRoomError);
         socket.off("room:chatMessage", onChatMessage);
         socket.off("match:found", onMatchFound);
@@ -183,11 +200,15 @@ export default function LobbyPage() {
           </div>
         </div>
 
-        {players.length >= 2 && (
+        {players.length >= 2 && hostId === myUserId && (
           <button onClick={startMatch} className="xa-btn-primary w-full py-3 mt-6">
             START MATCH
           </button>
         )}
+        {players.length >= 2 && hostId !== myUserId && (
+          <p className="text-center text-[#ffc02e] font-mono text-sm mt-6 animate-pulse">Waiting for the host to start the match…</p>
+        )}
+        {notice && <p className="text-center text-red-400 font-mono text-xs mt-3">{notice}</p>}
         {players.length < 2 && (
           <p className="text-center text-[#7a7a82] font-mono text-sm mt-6">Waiting for opponent...</p>
         )}
